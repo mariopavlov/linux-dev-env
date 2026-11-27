@@ -194,7 +194,7 @@ agents:
     adapter:
       type: "opencode_local"
       config:
-        model: "ollama/glm-5.3:cloud"
+        model: "ollama/kimi-k3.1-pro:cloud"
     permissions:
       canCreateAgents: false
       canCreateSkills: false
@@ -347,7 +347,7 @@ agents:
     adapter:
       type: "opencode_local"
       config:
-        model: "ollama/glm-5.3:cloud"
+        model: "ollama/kimi-k3.1-pro:cloud"
     permissions:
       canCreateAgents: false
       canCreateSkills: false

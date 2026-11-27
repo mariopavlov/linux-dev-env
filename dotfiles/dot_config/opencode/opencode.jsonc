@@ -20,6 +20,10 @@
         "deepseek-v4-pro:0813-cloud": {
           "name": "DeepSeek V4 Pro (cloud)",
           "variants": { "low": { "reasoningEffort": "low" }, "medium": { "reasoningEffort": "medium" }, "high": { "reasoningEffort": "high" } }
+        },
+        "kimi-k3.1-pro:cloud": {
+          "name": "Kimi K3.1 Pro (cloud)",
+          "variants": { "low": { "reasoningEffort": "low" }, "medium": { "reasoningEffort": "medium" }, "high": { "reasoningEffort": "high" } }
         }
       }
     }

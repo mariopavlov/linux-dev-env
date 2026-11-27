@@ -44,13 +44,13 @@ tests and nobody else may change them.
 | Security Lead | Codex · gpt-6.2 Sol · high | Leads the security agents: fans a review out (per task or per milestone), consolidates one verdict for whoever asked (surfacing dissent, never flattening it), owns the threat model and the Red Team's scope; the round ends at its verdict |
 | Security·Codex, Security·Claude | Codex · gpt-6.2-astra · high; Claude · Sonnet 5.5 · high | Independent threat models of specs, plans and code, with Security·DeepSeek |
 | Security·DeepSeek | OpenCode · Ollama deepseek-v4-pro · high | Third independent security reviewer (third model family) |
-| Red Team Engineer | OpenCode · Ollama glm-5.3 · high | Stands a solution up in a throwaway local Docker sandbox and attacks the running deployment; confirms or refutes the reviewers' threats and finds new ones |
+| Red Team Engineer | OpenCode · Ollama kimi-k3.1-pro · high | Stands a solution up in a throwaway local Docker sandbox and attacks the running deployment; confirms or refutes the reviewers' threats and finds new ones |
 | Security QA | Claude · Sonnet 5.5 · high | Writes the tests that prove each security control holds and a regression test for every security finding to fix; security acceptance after the Refactorer |
 | Review Lead | Claude · Opus 5.5 · high | Takes `Review: <KEY-n>` (code, per plan task) and `Review: spec <milestone>`; picks lenses (never drops one the route names), fans out to critics, sends each finding to a Disprover on another model family, consolidates one verdict, sends `Review fixes:` to the Delivery Lead and has the critics re-check; approves only with no critical or high finding open |
 | Bug Hunter·Claude | Claude · Sonnet 5.5 · high | Correctness: logic, edge cases, races, swallowed errors; every "will break" names the input that breaks it. In the minimum review of any code task |
 | Bug Hunter·Open | OpenCode · Ollama deepseek-v4-pro · high | Same angle on a second model family, for risky changes |
 | Spec & Contract Critic | Claude · Sonnet 5.5 · high | Does what the spec says and nothing more; APIs, types, invariants, breaking changes; do the tests test behaviour. In the minimum review |
-| Maintainability Critic | OpenCode · Ollama glm-5.3 · high | Standards, complexity, duplication, naming, waste, scoped to the changed code |
+| Maintainability Critic | OpenCode · Ollama kimi-k3.1-pro · high | Standards, complexity, duplication, naming, waste, scoped to the changed code |
 | First-Principles Critic | Claude · Opus 5.5 · high | Is the approach itself right; hidden assumptions; simpler alternatives |
 | History Critic | OpenCode · Ollama deepseek-v4.1-flash · medium | Recurring bugs, drift from earlier decisions and ADRs, reverted fixes |
 | Cloud Architect | Claude · Sonnet 5.5 · high | Reviews specs and code for cloud-native fit (8 skills); a Review lens |
@@ -99,7 +99,7 @@ work happen in **Keystone**.
      correctness finding Delivery QA first writes a `Review regression:` test; then the developer
      fixes it and the critic that raised it re-checks. Approval needs no critical or high finding
      open.
-   - **Fallback:** every Ollama role falls back to Critic·Sol (GPT-6.1-Sol), never to Claude. The
+   - **Fallback:** every Ollama role falls back to Critic·Sol (GPT-6.2-Sol), never to Claude. The
      verdict names the roles that ran on the fallback, and a finding a fallback Disprover dropped
      carries a note that Sol shares the developers' GPT family.
    - **Known limitation:** an Ollama agent whose provider is out of credits is retried silently by
@@ -160,7 +160,7 @@ the `teacher` skill (from this repo on GitHub, pinned like the other skill sourc
 The Research Scout, Security·DeepSeek, Red Team Engineer, Bug Hunter·Open, Maintainability Critic, History Critic and Disprover·Open run in OpenCode on **Ollama Cloud** models
 through the local Ollama daemon (`ollama signin` once per machine; provider config in
 `dotfiles/dot_config/opencode/opencode.jsonc`). They draw on the Ollama Pro plan's $60/month
-credits, not on Claude or Codex quota. When Ollama is unavailable, Critic·Sol (GPT-6.1-Sol) takes over their Review-team roles; see the fallback and its known limitation under "How work flows".
+credits, not on Claude or Codex quota. When Ollama is unavailable, Critic·Sol (GPT-6.2-Sol) takes over their Review-team roles; see the fallback and its known limitation under "How work flows".
 
 ## Credentials
 
