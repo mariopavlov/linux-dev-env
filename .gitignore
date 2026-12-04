@@ -9,3 +9,11 @@ claude-skills/dot-claude/skills/*--*
 
 # Work repo manifest: lists private client repos, kept local only
 workspace/repos-graphwise.txt
+
+# AWS skills installed and updated by the AWS CLI skills installer; not authored here
+claude-skills/dot-claude/skills/.aws-cli-skills.lock
+claude-skills/dot-claude/skills/amazon-bedrock
+claude-skills/dot-claude/skills/aws-*
+claude-skills/dot-claude/skills/launch-with-aws
+claude-skills/dot-claude/skills/ocr-document-processing-skill
+claude-skills/dot-claude/skills/signing-in-to-aws
