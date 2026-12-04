@@ -45,6 +45,13 @@ neovim = "latest"
 "npm:neovim" = "latest"
 
 # ── Agent tooling ─────────────────────────────────────────────────────────────
+# Beads — issue tracker / memory layer for coding agents. Not in the mise
+# registry, so the backend is named explicitly. Ships goreleaser-style release
+# assets, which the `github:` backend resolves on its own.
+#
+#   Provides: bd
+"github:gastownhall/beads" = "latest"
+
 # Go linter the Keystone agents run (`make lint`); on the Paperclip service
 # PATH through the mise shims.
 golangci-lint = "latest"
@@ -79,3 +86,14 @@ zoxide   = "latest"
 gitleaks = "latest"
 tflint   = "latest"
 trivy    = "latest"
+"pipx:git-filter-repo" = "latest"
+bats       = "latest"
+shellcheck = "latest"
+
+# ── Kubernetes and operator development ───────────────────────────────────────
+# kubebuilder scaffolds the Go operator. The generated Makefile downloads its own
+# pinned controller-gen, kustomize and setup-envtest into the project's ./bin, so
+# those stay per-project rather than global. kind runs local clusters on Docker.
+kubectl     = "1.34.13"
+kubebuilder = "latest"
+helm        = "latest"
