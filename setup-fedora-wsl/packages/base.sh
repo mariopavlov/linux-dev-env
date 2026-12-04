@@ -150,6 +150,32 @@ verify_login_shell() {
 }
 verify_login_shell
 
+# ── WSL interop (running Windows .exe files) ──────────────────────────────────
+# WSL runs .exe files (ssh.exe for the 1Password agent, clip.exe, code) through
+# the WSLInterop binfmt handler. Docker/QEMU multi-arch setups can wipe it,
+# and then git over SSH fails with "ssh.exe: cannot execute binary file".
+# A binfmt.d entry makes systemd register it again at every boot.
+log_step "Keeping WSL interop registered"
+
+WSL_INTEROP_RULE=':WSLInterop:M::MZ::/init:PF'
+WSL_INTEROP_CONF=/etc/binfmt.d/WSLInterop.conf
+
+if [[ "$(cat "$WSL_INTEROP_CONF" 2>/dev/null)" == "$WSL_INTEROP_RULE" ]]; then
+    log_skip "$WSL_INTEROP_CONF"
+else
+    echo "$WSL_INTEROP_RULE" | sudo tee "$WSL_INTEROP_CONF" >/dev/null
+    log_success "$WSL_INTEROP_CONF written"
+fi
+
+if [[ -e /proc/sys/fs/binfmt_misc/WSLInterop ]]; then
+    log_skip "WSLInterop handler"
+elif [[ -e /proc/sys/fs/binfmt_misc/register ]]; then
+    echo "$WSL_INTEROP_RULE" | sudo tee /proc/sys/fs/binfmt_misc/register >/dev/null
+    log_success "WSLInterop handler registered"
+else
+    log_warn "binfmt_misc is not mounted — run 'wsl --shutdown' from Windows to restore interop"
+fi
+
 # ── Docker ────────────────────────────────────────────────────────────────────
 # Not installed here — use Docker Desktop's WSL integration instead
 # (Settings > Resources > WSL Integration > enable this distro). That gives

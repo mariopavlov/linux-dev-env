@@ -124,6 +124,11 @@ tool; only cargo needs its own, because rustup stays outside mise.
 is at fault if it did not (a stale WSL session, or a Windows Terminal profile with a hardcoded
 command line).
 
+It also writes `/etc/binfmt.d/WSLInterop.conf`, so systemd re-registers WSL's handler for Windows
+`.exe` files at every boot. Docker/QEMU multi-arch setups can wipe that handler, and git over SSH
+(`ssh.exe` → 1Password) then fails with `ssh.exe: cannot execute binary file`. To restore it
+mid-session: `echo ':WSLInterop:M::MZ::/init:PF' | sudo tee /proc/sys/fs/binfmt_misc/register`.
+
 ### `--mise` (packages/mise.sh)
 
 Installs mise from the [official APT repo](https://mise.jdx.dev/installing-mise.html) — not the curl
