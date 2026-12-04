@@ -377,9 +377,11 @@ for slug in "${!NAME[@]}"; do
             effort="$(jq -nc --arg e "${EFFORT[$slug]}" '{effort:$e}')"
             concurrency=1 ;;
         codex_local)
-            # codex-acp bundles an older Codex whose model list lacks newer models (gpt-6.2-sol).
+            # The default ACP engine runs Paperclip's bundled codex-acp, which embeds an older Codex
+            # and ignores CODEX_PATH; the server then refuses newer models (gpt-6.2-*). The CLI
+            # engine runs `codex` from PATH, the copy Mario keeps updated.
             env="$(jq -c --arg c "$CODEX_BIN" '. + {INITIAL_AGENT_MODE:"agent-full-access", CODEX_PATH:$c}' <<<"$env")"
-            effort="$(jq -nc --arg e "${EFFORT[$slug]}" '{modelReasoningEffort:$e}')"
+            effort="$(jq -nc --arg e "${EFFORT[$slug]}" '{modelReasoningEffort:$e, engine:"cli"}')"
             concurrency=2 ;;
         opencode_local)
             # The global OpenCode config enables the GitKraken MCP, which writes to Jira as Mario.
