@@ -47,8 +47,10 @@ cat > "$MOCK_BIN/curl" <<'MOCK'
 if [[ -f "$HOME/.paperclip/instances/default/config.json" ]]; then printf 200; else printf 000; fi
 MOCK
 
+# dnf is logged rather than run: the real one needs root and the network.
 cat > "$MOCK_BIN/sudo" <<'MOCK'
 #!/usr/bin/env bash
+if [[ "$1" == "dnf" ]]; then echo "$*" >> "$LOG_DIR/dnf.log"; exit 0; fi
 "$@"
 MOCK
 
