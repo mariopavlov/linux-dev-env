@@ -42,7 +42,7 @@ tests and nobody else may change them.
 | Research Scout | OpenCode · Ollama deepseek-v4.1-flash · medium | Reads docs and code on request ("Research: …"), returns a sourced one-page brief |
 | Teacher | Claude · Sonnet 5.5 · high | Teaches Mario, on request or after he says yes to an offer from the Principal or Claude |
 | Security Lead | Codex · gpt-6.2 Sol · high | Leads the security agents: fans a review out (per task or per milestone), consolidates one verdict for whoever asked (surfacing dissent, never flattening it), owns the threat model and the Red Team's scope; the round ends at its verdict |
-| Security·Codex, Security·Claude | Codex · gpt-6.2-astra · high; Claude · Sonnet 5.5 · high | Independent threat models of specs, plans and code, with Security·DeepSeek |
+| Security·Codex, Security·Claude | Codex · gpt-6-sol (Daybreak Blue) · high; Claude · Sonnet 5.5 · high | Independent threat models of specs, plans and code, with Security·DeepSeek |
 | Security·DeepSeek | OpenCode · Ollama deepseek-v4-pro · high | Third independent security reviewer (third model family) |
 | Red Team Engineer | OpenCode · Ollama kimi-k3.1-pro · high | Stands a solution up in a throwaway local Docker sandbox and attacks the running deployment; confirms or refutes the reviewers' threats and finds new ones |
 | Security QA | Claude · Sonnet 5.5 · high | Writes the tests that prove each security control holds and a regression test for every security finding to fix; security acceptance after the Refactorer |
@@ -61,6 +61,10 @@ tests and nobody else may change them.
 | Technical Writer | Claude · Opus 5.5 · high | Writes and edits every client document — solution architecture, migration plans, runbooks, handover guides — to one house standard; other agents supply the facts. The Delivery Lead still hands it client-document plan tasks during the build |
 | Audit Writer | Claude · Opus 5.5 · high | Was Security Writer. After the build: `docs/security/<milestone>/` (internal test report, exposures, risks, client exposure report) and `docs/review/<milestone>/` (review audit: findings per task, outcomes, what was tracked, residual concerns) |
 | Mentor | Claude · Opus 5.5 · high | After spec approval (a direct issue from the Principal) and, in the record round, after the merge: finds weak points in Mario's answers, creates Study Assignments, keeps the Mastery section and the project record in Notion |
+
+Security·Codex uses Daybreak Blue for internal defensive reviews. On the Paperclip host, use
+Codex CLI 0.163.0 or later and sign in to Codex as the service user with the ChatGPT account
+approved for Daybreak Blue. `configure.sh` enables Daybreak on each run of this reviewer.
 
 ## How work flows
 

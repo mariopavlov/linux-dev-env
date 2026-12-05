@@ -73,7 +73,7 @@ declare -A MODEL=(
     [developer-2]="gpt-6.2-astra"
     [refactorer]="gpt-6.2-astra"
     [platform-devops]="gpt-6.2-astra"
-    [security-codex]="gpt-6.2-astra"
+    [security-codex]="gpt-6-sol"
     [research-scout]="ollama/deepseek-v4.1-flash:cloud"
     [security-deepseek]="ollama/deepseek-v4-pro:0813-cloud"
     [red-team-engineer]="ollama/kimi-k3.1-pro:cloud"
@@ -382,6 +382,9 @@ for slug in "${!NAME[@]}"; do
             # engine runs `codex` from PATH, the copy Mario keeps updated.
             env="$(jq -c --arg c "$CODEX_BIN" '. + {INITIAL_AGENT_MODE:"agent-full-access", CODEX_PATH:$c}' <<<"$env")"
             effort="$(jq -nc --arg e "${EFFORT[$slug]}" '{modelReasoningEffort:$e, engine:"cli"}')"
+            if [[ "$slug" == "security-codex" ]]; then
+                effort="$(jq -c '.extraArgs = ["-c", "daybreak=true"]' <<<"$effort")"
+            fi
             concurrency=2 ;;
         opencode_local)
             # The global OpenCode config enables the GitKraken MCP, which writes to Jira as Mario.
