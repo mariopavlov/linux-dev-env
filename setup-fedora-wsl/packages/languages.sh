@@ -48,6 +48,19 @@ log_success "C/C++ toolchain installed (gcc, clang, clangd, cmake, ninja, make, 
 log_step "Rust via rustup"
 
 if is_installed rustup; then
+    # ~/.cargo/bin/rustup is a copy of Fedora's /usr/bin/rustup-init made at
+    # install time. dnf upgrades the package but never that copy, and
+    # --no-self-update below keeps rustup from replacing it either, so after a
+    # Fedora release upgrade the copy can still link against a library that is
+    # gone (libssl.so.3 after the move to OpenSSL 4). Re-running rustup-init
+    # re-copies the packaged binary and keeps the installed toolchains.
+    dnf_install rustup
+    if ! cmp -s /usr/bin/rustup-init "$HOME/.cargo/bin/rustup"; then
+        log_info "$HOME/.cargo/bin/rustup differs from Fedora's rustup-init — refreshing it"
+        rustup-init -y --no-modify-path
+        hash -r
+        log_success "rustup refreshed from the Fedora package"
+    fi
     log_info "rustup already installed ($(rustup --version 2>/dev/null | head -1)) — updating"
     rustup update stable --no-self-update
 else
@@ -89,7 +102,9 @@ NVIM_VENV="$HOME/.nvim-venv"
 if [[ -f "$NVIM_VENV/bin/python" ]] && "$NVIM_VENV/bin/python" -c "import pynvim" 2>/dev/null; then
     log_skip "pynvim ($NVIM_VENV)"
 else
-    uv venv "$NVIM_VENV"
+    # --clear: a venv left behind by a Python the distro upgrade removed (this
+    # one was built on Fedora's 3.14) is unusable, and holds nothing but pynvim.
+    uv venv --clear "$NVIM_VENV"
     uv pip install --python "$NVIM_VENV/bin/python" pynvim
     log_success "pynvim installed to $NVIM_VENV"
 fi
