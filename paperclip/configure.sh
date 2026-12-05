@@ -383,7 +383,9 @@ for slug in "${!NAME[@]}"; do
             env="$(jq -c --arg c "$CODEX_BIN" '. + {INITIAL_AGENT_MODE:"agent-full-access", CODEX_PATH:$c}' <<<"$env")"
             effort="$(jq -nc --arg e "${EFFORT[$slug]}" '{modelReasoningEffort:$e, engine:"cli"}')"
             if [[ "$slug" == "security-codex" ]]; then
-                effort="$(jq -c '.extraArgs = ["-c", "daybreak=true"]' <<<"$effort")"
+                # extraArgs replaces Paperclip's default ["--skip-git-repo-check"], so keep it:
+                # without it Codex refuses to start in an agent home, which is not a git repo.
+                effort="$(jq -c '.extraArgs = ["--skip-git-repo-check", "-c", "daybreak=true"]' <<<"$effort")"
             fi
             concurrency=2 ;;
         opencode_local)

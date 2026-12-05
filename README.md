@@ -27,9 +27,7 @@ Each `setup-*/` directory then only has to cover what genuinely differs: the sys
 manager, the compilers, and the login shell.
 
 > **Status:** every platform directory is on the mise split. Each one exposes the same step flags —
-> `--base --mise --langs --dotfiles --agents` plus a standalone `--update`. Each Linux directory also
-> ships a `migrate-legacy.sh` that reclaims the pre-mise copies (dry run by default); macOS never had
-> the pre-mise setup, so it has none.
+> `--base --mise --langs --dotfiles --agents` plus a standalone `--update`.
 
 ## Workspace Repositories
 

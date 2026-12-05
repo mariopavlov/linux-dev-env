@@ -47,10 +47,6 @@ Maintenance
                always clone workspace/repos.txt (personal).
   -h, --help   Show this help
 
-Migrating from the pre-mise setup
-  bash migrate-legacy.sh           dry run — shows what would be removed
-  bash migrate-legacy.sh --apply   remove the superseded copies (backed up first)
-
 Examples
   bash install.sh --all
   bash install.sh --base --mise --langs
@@ -259,11 +255,4 @@ fi
 if $RUN_AGENTS; then
     log_info "Agents: run 'claude', 'codex', or 'opencode' inside Herdr"
     log_info "Herdr: run 'herdr' to start or reattach; Fish completion is installed"
-fi
-
-if $RUN_MISE; then
-    echo ""
-    log_info "Coming from the pre-mise setup? Reclaim the superseded copies:"
-    log_info "  bash migrate-legacy.sh           # dry run"
-    log_info "  bash migrate-legacy.sh --apply   # execute (backs up first)"
 fi

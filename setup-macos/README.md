@@ -200,5 +200,4 @@ setup-macos/
     └── agents_test.sh      # Network-free agentic setup and idempotency test
 ```
 
-There is no `migrate-legacy.sh` and no `--gaming`: the Mac never had the pre-mise setup, and the
-gaming stack is Linux-only.
+There is no `--gaming`: the gaming stack is Linux-only.

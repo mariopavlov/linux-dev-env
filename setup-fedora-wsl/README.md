@@ -28,7 +28,7 @@ git clone https://github.com/YOUR_USER/linux-dev-env.git ~/workspace/linux-dev-e
 cd ~/workspace/linux-dev-env/setup-fedora-wsl
 
 # Make scripts executable
-chmod +x install.sh migrate-legacy.sh packages/*.sh
+chmod +x install.sh packages/*.sh
 
 # Run everything at once
 bash install.sh --all
@@ -257,7 +257,7 @@ Installs the agentic terminal workflow with each project's official native insta
 | Tool | Source | Notes |
 |------|--------|-------|
 | Claude Code | `claude.ai/install.sh` | Runs as `claude`; first launch prompts for authentication |
-| OpenAI Codex CLI | `chatgpt.com/codex/install.sh` | Runs as `codex`; first launch prompts for authentication |
+| OpenAI Codex CLI | `chatgpt.com/codex/install.sh` | Runs as `codex`; first launch prompts for authentication. `bubblewrap` (dnf) is installed first for its command sandbox |
 | OpenCode | `opencode.ai/install` | Runs as `opencode`; configure a provider with `/connect` |
 | Herdr | `herdr.dev/install.sh` | Persistent terminal workspaces for all three agents |
 
@@ -424,7 +424,6 @@ above, not an escape-based one such as `\u001b\r`.
 ```
 setup-fedora-wsl/
 ├── install.sh              # Master orchestrator
-├── migrate-legacy.sh       # Pre-mise cleanup (dry run by default)
 ├── lib/
 │   └── utils.sh            # Shared logging & dnf/COPR helpers
 ├── packages/
@@ -440,37 +439,6 @@ setup-fedora-wsl/
     ├── agents_test.sh      # Network-free agentic setup and idempotency test
     └── paperclip_test.sh   # Network-free Paperclip setup and idempotency test
 ```
-
----
-
-## Migrating an Existing Install
-
-If this distro was set up before the mise split, run the migration after `--mise`:
-
-```bash
-bash install.sh --base --mise      # get the replacements in place first
-bash migrate-legacy.sh             # DRY RUN — prints what it would remove
-bash migrate-legacy.sh --apply     # execute
-```
-
-It is safe by construction:
-
-1. **Dry run is the default.** `--apply` is required to touch anything.
-2. **It refuses to run** until mise has installed the replacements, so you always have a working
-   toolchain before anything is removed.
-3. **Everything removable is backed up** to `~/.dev-env-backup-<timestamp>/` first.
-
-What it reclaims: the `nvm.fish` Fisher plugin and `~/.local/share/nvm`, `~/.bun`, the `golang` dnf
-package, the hand-installed `eza` in `/usr/local/bin`, the standalone `uv`, the dnf/COPR packages
-mise now provides (zoxide, fzf, bat, ripgrep, fd-find, jq, chezmoi, neovim, starship, lazygit), and
-`~/anaconda3`.
-
-SDKMan is **kept** — only its role narrows, from "Java and everything else JVM" to "everything else
-JVM".
-
-**If you skip the migration entirely, nothing breaks.** `mise activate` prepends its shims to PATH,
-so the mise-managed tools already win over the leftovers. The script only reclaims disk and removes
-the ambiguity.
 
 ---
 

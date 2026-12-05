@@ -49,10 +49,6 @@ Maintenance
                always clone workspace/repos.txt (personal).
   -h, --help   Show this help
 
-Migrating from the pre-mise setup
-  bash migrate-legacy.sh           dry run — shows what would be removed
-  bash migrate-legacy.sh --apply   remove the superseded copies (backed up first)
-
 Examples
   bash install.sh --all
   bash install.sh --base --mise --langs
@@ -282,11 +278,4 @@ if $RUN_AGENTS; then
 fi
 if $RUN_PAPERCLIP; then
     log_info "Paperclip: http://localhost:3100 — 'sudo systemctl status paperclip' for the service"
-fi
-
-if $RUN_MISE; then
-    echo ""
-    log_info "Coming from the pre-mise setup? Reclaim the superseded copies:"
-    log_info "  bash migrate-legacy.sh           # dry run"
-    log_info "  bash migrate-legacy.sh --apply   # execute (backs up first)"
 fi

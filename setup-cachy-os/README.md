@@ -23,7 +23,7 @@ git clone https://github.com/YOUR_USER/linux-dev-env.git
 cd linux-dev-env/setup-cachy-os
 
 # Make scripts executable
-chmod +x install.sh migrate-legacy.sh packages/*.sh
+chmod +x install.sh packages/*.sh
 
 # Run everything at once
 bash install.sh --all
@@ -255,7 +255,6 @@ tabs — Research, Implement, Review, nvim, lazygit, ollama, shell — every pan
 ```
 setup-cachy-os/
 ├── install.sh              # Master orchestrator
-├── migrate-legacy.sh       # Pre-mise cleanup (dry run by default)
 ├── lib/
 │   └── utils.sh            # Shared logging & paru helpers
 ├── packages/
@@ -272,38 +271,6 @@ setup-cachy-os/
 
 Dotfiles are **not** local to this directory — they live in the shared
 [`../dotfiles/`](../dotfiles/) tree and are applied with Chezmoi.
-
----
-
-## Migrating an Existing Install
-
-If this machine was set up before the mise split, run the migration after `--mise`:
-
-```bash
-bash install.sh --base --mise      # get the replacements in place first
-bash migrate-legacy.sh             # DRY RUN — prints what it would remove
-bash migrate-legacy.sh --apply     # execute
-```
-
-It is safe by construction:
-
-1. **Dry run is the default.** `--apply` is required to touch anything.
-2. **It refuses to run** until mise has installed the replacements, so you always have a working
-   toolchain before anything is removed.
-3. **Everything removable is backed up** to `~/.dev-env-backup-<timestamp>/` first.
-
-What it reclaims: the `nvm.fish` Fisher plugin and `~/.local/share/nvm`, `~/.bun`, and the pacman
-packages mise now provides (go, zoxide, fzf, eza, bat, ripgrep, fd, jq, chezmoi, neovim, starship,
-lazygit, github-cli, anaconda). It also *reports* — without touching — the `sudo npm install -g`
-copies of Copilot CLI and Codex under `/usr/lib/node_modules`, which the old `apps.sh` created
-against the system Node.
-
-SDKMan is **kept** — only its role narrows, from "Java and everything else JVM" to "everything else
-JVM".
-
-**If you skip the migration entirely, nothing breaks.** `mise activate` prepends its shims to PATH,
-so the mise-managed tools already win over the leftovers. The script only reclaims disk and removes
-the ambiguity.
 
 ---
 
