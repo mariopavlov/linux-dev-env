@@ -28,7 +28,7 @@ git clone https://github.com/YOUR_USER/linux-dev-env.git
 cd linux-dev-env/setup-ubuntu
 
 # Make scripts executable
-chmod +x install.sh migrate-legacy.sh packages/*.sh
+chmod +x install.sh packages/*.sh
 
 # Run everything at once
 bash install.sh --all
@@ -248,7 +248,6 @@ tabs — Research, Implement, Review, nvim, lazygit, ollama, shell — every pan
 ```
 setup-ubuntu/
 ├── install.sh              # Master orchestrator
-├── migrate-legacy.sh       # Pre-mise cleanup (dry run by default)
 ├── lib/
 │   └── utils.sh            # Shared logging & apt/PPA helpers
 ├── packages/
@@ -261,37 +260,6 @@ setup-ubuntu/
 └── tests/
     └── agents_test.sh      # Network-free agentic setup and idempotency test
 ```
-
----
-
-## Migrating an Existing Install
-
-If this machine was set up before the mise split, run the migration after `--mise`:
-
-```bash
-bash install.sh --base --mise      # get the replacements in place first
-bash migrate-legacy.sh             # DRY RUN — prints what it would remove
-bash migrate-legacy.sh --apply     # execute
-```
-
-It is safe by construction:
-
-1. **Dry run is the default.** `--apply` is required to touch anything.
-2. **It refuses to run** until mise has installed the replacements, so you always have a working
-   toolchain before anything is removed.
-3. **Everything removable is backed up** to `~/.dev-env-backup-<timestamp>/` first.
-
-What it reclaims: the `nvm.fish` Fisher plugin and `~/.local/share/nvm`, `~/.bun`, the `golang-go`
-apt package, the hand-installed binaries in `/usr/local/bin` (eza, lazygit, chezmoi, starship, nvim)
-and `/opt/nvim-linux-x86_64`, the `batcat`/`fdfind` shims, the standalone `uv`, the apt packages mise
-now provides (zoxide, fzf, bat, ripgrep, fd-find, jq, gh), and `~/anaconda3`.
-
-SDKMan is **kept** — only its role narrows, from "Java and everything else JVM" to "everything else
-JVM".
-
-**If you skip the migration entirely, nothing breaks.** `mise activate` prepends its shims to PATH,
-so the mise-managed tools already win over the leftovers. The script only reclaims disk and removes
-the ambiguity.
 
 ---
 

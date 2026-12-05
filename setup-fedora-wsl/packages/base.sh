@@ -101,8 +101,7 @@ install_fisher_plugin() {
     fi
 }
 
-# nvm.fish is deliberately absent — Node is managed by mise. Run
-# ./migrate-legacy.sh if you are coming from a setup that had it.
+# nvm.fish is deliberately absent — Node is managed by mise.
 install_fisher_plugin "PatrickF1/fzf.fish"          # fzf keybindings for Fish
 install_fisher_plugin "edc/bass"                    # Bass: run bash in Fish (needed for SDKMan)
 install_fisher_plugin "meaningful-ooo/sponge"       # Clean Fish history of failed commands
