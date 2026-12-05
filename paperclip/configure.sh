@@ -14,14 +14,33 @@ GIT_EMAIL="$(git config --global user.email)"
 CLAUDE_BIN="$(command -v claude)" || { echo "claude CLI not found on PATH" >&2; exit 1; }
 CODEX_BIN="$(command -v codex)" || { echo "codex CLI not found on PATH" >&2; exit 1; }
 
+# Paperclip runs in authenticated mode, so the board API needs a board API key: from
+# PAPERCLIP_BOARD_API_KEY, else from the 0600 file setup-fedora-wsl/packages/paperclip.sh writes.
+BOARD_KEY_FILE="${PAPERCLIP_BOARD_API_KEY_FILE:-$HOME/.config/paperclip/board-api-key}"
+BOARD_KEY="${PAPERCLIP_BOARD_API_KEY:-}"
+[[ -z "$BOARD_KEY" && -r "$BOARD_KEY_FILE" ]] && BOARD_KEY="$(<"$BOARD_KEY_FILE")"
+AUTH=()
+[[ -n "$BOARD_KEY" ]] && AUTH=(-H "Authorization: Bearer $BOARD_KEY")
+
 api() {
     local method="$1" path="$2" body="${3:-}"
     if [[ -n "$body" ]]; then
-        curl -fsS -X "$method" "$API$path" -H 'content-type: application/json' -d "$body"
+        curl -fsS "${AUTH[@]}" -X "$method" "$API$path" -H 'content-type: application/json' -d "$body"
     else
-        curl -fsS -X "$method" "$API$path"
+        curl -fsS "${AUTH[@]}" -X "$method" "$API$path"
     fi
 }
+
+board_status="$(curl -s -o /dev/null -w '%{http_code}' "${AUTH[@]}" "$API/companies")"
+if [[ "$board_status" != "200" ]]; then
+    if [[ -z "$BOARD_KEY" ]]; then
+        echo "Paperclip refused board access ($board_status): no board API key in PAPERCLIP_BOARD_API_KEY or $BOARD_KEY_FILE" >&2
+        echo "  Create one: bash setup-fedora-wsl/install.sh --paperclip" >&2
+    else
+        echo "Paperclip rejected the board API key ($board_status): it may be revoked or expired" >&2
+    fi
+    exit 1
+fi
 
 log() { printf '▶ %s\n' "$*"; }
 
@@ -288,7 +307,8 @@ company_id() { api GET /companies | jq -r --arg n "$COMPANY_NAME" '.[] | select(
 COMPANY="$(company_id)"
 if [[ -z "$COMPANY" ]]; then
     bash "$PAPERCLIP_DIR/build.sh" --check
-    paperclipai company import "$PAPERCLIP_DIR/company" --target new --yes >/dev/null
+    paperclipai company import "$PAPERCLIP_DIR/company" --target new --yes \
+        ${BOARD_KEY:+--api-key "$BOARD_KEY"} >/dev/null
     COMPANY="$(company_id)"
 fi
 [[ -n "$COMPANY" ]] || { echo "company import failed" >&2; exit 1; }
@@ -296,7 +316,7 @@ echo "  id: $COMPANY"
 
 log "Logo"
 if [[ "$(api GET "/companies/$COMPANY" | jq -r '.logoAssetId // ""')" == "" ]]; then
-    asset="$(curl -fsS -X POST "$API/companies/$COMPANY/logo" -F "file=@$PAPERCLIP_DIR/branding/keystone-logo.png;type=image/png" | jq -r '.assetId // .id')"
+    asset="$(curl -fsS "${AUTH[@]}" -X POST "$API/companies/$COMPANY/logo" -F "file=@$PAPERCLIP_DIR/branding/keystone-logo.png;type=image/png" | jq -r '.assetId // .id')"
     api PATCH "/companies/$COMPANY" "$(jq -nc --arg a "$asset" '{logoAssetId:$a}')" >/dev/null
     echo "  uploaded branding/keystone-logo.png"
 else
@@ -323,7 +343,7 @@ for entry in "${SOURCES[@]}"; do
     paths="$(printf '%s\n' $names | jq -R --arg p "$prefix" '"\($p)/\(.)/SKILL.md"' | jq -sc .)"
     # Paperclip allows 6 repository downloads per caller per sliding minute and answers 429
     # (no Retry-After header) past that, so the 7th source has to wait out the window.
-    curl -fsS --retry 6 --retry-delay 15 -X POST "$API/companies/$COMPANY/skill-sources" -H 'content-type: application/json' \
+    curl -fsS "${AUTH[@]}" --retry 6 --retry-delay 15 -X POST "$API/companies/$COMPANY/skill-sources" -H 'content-type: application/json' \
         -d "$(jq -nc --arg u "$url" --arg s "$sha" --argjson p "$paths" '{repositoryUrl:$u,commitSha:$s,selectedPaths:$p}')" >/dev/null
     echo "  added $repo@${sha:0:7}"
 done
