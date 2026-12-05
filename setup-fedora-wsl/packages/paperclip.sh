@@ -15,7 +15,7 @@ source "$SCRIPT_DIR/lib/utils.sh"
 assert_not_root
 assert_dnf
 
-PAPERCLIP_VERSION="2026.1012.0"
+PAPERCLIP_VERSION="2026.1202.0"
 SHIM="$HOME/.local/bin/paperclipai"
 CONFIG="$HOME/.paperclip/instances/default/config.json"
 HEALTH_URL="http://127.0.0.1:3100/api/health"

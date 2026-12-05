@@ -29,7 +29,7 @@ cat > "$HOME/.local/bin/paperclipai" <<'SHIM'
 #!/usr/bin/env bash
 echo "$*" >> "$LOG_DIR/paperclipai.log"
 case "$1" in
-    --version) echo "${MOCK_VERSION:-2026.1012.0} (managed npm pinned; payload $HOME/.paperclip/cli/installs/npm/x)" ;;
+    --version) echo "${MOCK_VERSION:-2026.1202.0} (managed npm pinned; payload $HOME/.paperclip/cli/installs/npm/x)" ;;
     onboard)
         mkdir -p "$HOME/.paperclip/instances/default"
         printf '{"server":{"port":3100},"telemetry":{"enabled":true}}\n' > "$HOME/.paperclip/instances/default/config.json"
@@ -80,7 +80,7 @@ CONFIG="$HOME/.paperclip/instances/default/config.json"
 
 OUT="$(bash "$SETUP_DIR/packages/paperclip.sh" 2>&1)"
 
-assert_contains "$LOG_DIR/npx.log" "-y paperclipai@2026.1012.0 install --version 2026.1012.0 --yes"
+assert_contains "$LOG_DIR/npx.log" "-y paperclipai@2026.1202.0 install --version 2026.1202.0 --yes"
 assert_contains "$LOG_DIR/paperclipai.log" "onboard --yes --no-install-service"
 [[ "$(node -e 'console.log(require(process.argv[1]).telemetry.enabled)' "$CONFIG")" == "false" ]] \
     || fail "telemetry not disabled in $CONFIG"
