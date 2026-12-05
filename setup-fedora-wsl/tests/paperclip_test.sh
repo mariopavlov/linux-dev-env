@@ -29,12 +29,13 @@ cat > "$HOME/.local/bin/paperclipai" <<'SHIM'
 #!/usr/bin/env bash
 echo "$*" >> "$LOG_DIR/paperclipai.log"
 case "$1" in
-    --version) echo "${MOCK_VERSION:-2026.1012.0} (managed npm pinned; payload $HOME/.paperclip/cli/installs/npm/x)" ;;
+    --version) echo "${MOCK_VERSION:-2026.1202.0} (managed npm pinned; payload $HOME/.paperclip/cli/installs/npm/x)" ;;
     onboard)
         mkdir -p "$HOME/.paperclip/instances/default"
         printf '{"server":{"port":3100},"telemetry":{"enabled":true}}\n' > "$HOME/.paperclip/instances/default/config.json"
         bash -c 'echo $$ > "$LOG_DIR/grandchild.pid"; exec sleep 300' &
         sleep 300 ;;
+    token) echo '{"key":{"id":"k1","name":"keystone-configure","token":"pcb_test_token"}}' ;;
 esac
 exit 0
 SHIM
@@ -47,8 +48,10 @@ cat > "$MOCK_BIN/curl" <<'MOCK'
 if [[ -f "$HOME/.paperclip/instances/default/config.json" ]]; then printf 200; else printf 000; fi
 MOCK
 
+# dnf is logged rather than run: the real one needs root and the network.
 cat > "$MOCK_BIN/sudo" <<'MOCK'
 #!/usr/bin/env bash
+if [[ "$1" == "dnf" ]]; then echo "$*" >> "$LOG_DIR/dnf.log"; exit 0; fi
 "$@"
 MOCK
 
@@ -71,17 +74,20 @@ MOCK
 
 fail() { echo "FAIL: $*" >&2; exit 1; }
 assert_contains() { grep -qF -- "$2" "$1" || fail "expected '$2' in $1"; }
-count_lines() { [[ -f "$1" ]] && grep -cF -- "$2" "$1" || echo 0; }
+count_lines() { local n; n="$(grep -cF -- "$2" "$1" 2>/dev/null)"; echo "${n:-0}"; }
 
 UNIT="$SYSTEMD_UNIT_DIR/paperclip.service"
 CONFIG="$HOME/.paperclip/instances/default/config.json"
 
+export PAPERCLIP_BOARD_API_KEY=test-board-key
 OUT="$(bash "$SETUP_DIR/packages/paperclip.sh" 2>&1)"
 
-assert_contains "$LOG_DIR/npx.log" "-y paperclipai@2026.1012.0 install --version 2026.1012.0 --yes"
+assert_contains "$LOG_DIR/npx.log" "-y paperclipai@2026.1202.0 install --version 2026.1202.0 --yes"
 assert_contains "$LOG_DIR/paperclipai.log" "onboard --yes --no-install-service"
 [[ "$(node -e 'console.log(require(process.argv[1]).telemetry.enabled)' "$CONFIG")" == "false" ]] \
     || fail "telemetry not disabled in $CONFIG"
+[[ "$(node -e 'const s = require(process.argv[1]).server; console.log(s.deploymentMode, s.exposure, s.bind, s.allowedHostnames.join(","))' "$CONFIG")" \
+    == "authenticated private loopback localhost,127.0.0.1" ]] || fail "authenticated loopback mode not set in $CONFIG"
 
 [[ -f "$UNIT" ]] || fail "unit not written: $UNIT"
 assert_contains "$UNIT" "User=tester"
@@ -137,5 +143,28 @@ assert_contains "$LOG_DIR/systemctl.log" "restart paperclip.service"
 echo "# drift" >> "$UNIT"
 CODEX_LOGGED_IN=1 bash "$SETUP_DIR/packages/paperclip.sh" >/dev/null 2>&1
 assert_contains "$LOG_DIR/systemctl.log" "restart paperclip.service"
+
+# An instance still in local_trusted is switched over and restarted.
+: > "$LOG_DIR/systemctl.log"
+node -e 'const fs = require("fs"); const c = JSON.parse(fs.readFileSync(process.argv[1])); c.server.deploymentMode = "local_trusted"; fs.writeFileSync(process.argv[1], JSON.stringify(c))' "$CONFIG"
+CODEX_LOGGED_IN=1 bash "$SETUP_DIR/packages/paperclip.sh" >/dev/null 2>&1
+assert_contains "$LOG_DIR/systemctl.log" "restart paperclip.service"
+
+# Without a board API key, one is created after a browser login and kept in a 0600 file.
+KEY_FILE="$HOME/.config/paperclip/board-api-key"
+: > "$LOG_DIR/configure.log"
+: > "$LOG_DIR/paperclipai.log"
+env -u PAPERCLIP_BOARD_API_KEY CODEX_LOGGED_IN=1 bash "$SETUP_DIR/packages/paperclip.sh" >/dev/null 2>&1 \
+    || fail "paperclip.sh failed without a board API key"
+assert_contains "$LOG_DIR/paperclipai.log" "auth login --api-base http://localhost:3100 --no-browser"
+assert_contains "$LOG_DIR/paperclipai.log" "token board create --name keystone-configure --never-expires"
+[[ "$(<"$KEY_FILE")" == "pcb_test_token" ]] || fail "board API key not saved to $KEY_FILE"
+[[ "$(stat -c %a "$KEY_FILE")" == "600" ]] || fail "$KEY_FILE is not mode 600"
+[[ "$(count_lines "$LOG_DIR/configure.log" configure)" == 1 ]] || fail "configure.sh not run after creating a key"
+
+env -u PAPERCLIP_BOARD_API_KEY CODEX_LOGGED_IN=1 bash "$SETUP_DIR/packages/paperclip.sh" >/dev/null 2>&1
+[[ "$(count_lines "$LOG_DIR/paperclipai.log" "auth login")" == 1 ]] || fail "asked for a browser login although a key is saved"
+[[ "$(node -e 'console.log(require(process.argv[1]).auth.disableSignUp)' "$CONFIG")" == "true" ]] \
+    || fail "sign-up still open after the board was claimed"
 
 printf '%s\n' "paperclip_test.sh: PASS"

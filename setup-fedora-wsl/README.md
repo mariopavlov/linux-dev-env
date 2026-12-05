@@ -275,13 +275,15 @@ The step:
    `packages/paperclip.sh` (CLI shim `~/.local/bin/paperclipai`, payload `~/.paperclip/cli/`). Not
    through mise: mise's npm backend skips postinstall scripts, and the bundled PostgreSQL needs
    them. It reinstalls when the version changes or when mise prunes the Node the shim points at.
-2. Onboards the `default` instance once: `local_trusted` mode, bound to `127.0.0.1:3100`, no login.
-   Data lives in `~/.paperclip/instances/default/`, including hourly database backups.
-3. Turns telemetry off in the instance config and in the service environment.
+2. Onboards the `default` instance once, bound to `127.0.0.1:3100`. Data lives in
+   `~/.paperclip/instances/default/`, including hourly database backups.
+3. Sets `authenticated` mode (login required, still loopback-only) and turns telemetry off, in the
+   instance config and in the service environment. Once the board is claimed, sign-up is closed.
 4. Installs `/etc/systemd/system/paperclip.service` with `User=$USER`, so it starts with WSL. It is a
    system unit because the per-user systemd manager (`user@1000.service`) fails to start on this
    WSL ("Failed to spawn executor: Device or resource busy").
-5. Waits for the service to be healthy, then runs `../paperclip/configure.sh`: imports the Keystone
+5. Waits for the service to be healthy and makes sure a board API key exists (see below).
+6. Runs `../paperclip/configure.sh` with that key: imports the Keystone
    company and its agents the first time, and on every run pushes their instructions, models, skills
    and settings. Notion access is skipped until Notion is connected in the UI (Tools → App gallery
    → Notion); re-run `--paperclip` after connecting it.
@@ -292,6 +294,23 @@ The step:
 codex login          # ChatGPT account; writes ~/.codex/auth.json
 claude auth status   # must show "authMethod": "claude.ai"
 ```
+
+**Why a login:** from 2026.1202.0, `local_trusted` mode gives implicit board access only to
+requests Paperclip can trace to one of your own processes, so it can keep agent runs out. A Windows
+browser reaches WSL through the localhost relay, which no process in the distro owns, so every page
+answers "Board access required". `authenticated` mode works from both sides.
+
+**First run (and after reinstalling the instance):** `--paperclip` pauses for you:
+
+1. Open `http://localhost:3100` from Windows and create your account. Use `localhost`, not
+   `127.0.0.1`, everywhere: the login is per hostname.
+2. Claim the board with the one-time URL in the server log (swap its `127.0.0.1` for `localhost`):
+   `sudo journalctl -u paperclip | grep board-claim`. Your account becomes instance admin and owner
+   of the existing companies.
+3. The script prints a `/cli-auth/...` link: open it in the same browser and click **Approve**. It
+   then creates a non-expiring board key named `keystone-configure` and saves it to
+   `~/.config/paperclip/board-api-key` (mode 600). Later runs reuse it. `PAPERCLIP_BOARD_API_KEY`
+   overrides the file. To replace a key: `paperclipai token board revoke <id>`, delete the file, re-run.
 
 **From Windows:** open `http://localhost:3100`. WSL's localhost forwarding (on by default) reaches
 the loopback-bound server. If it does not, set `localhostForwarding=true` (or
