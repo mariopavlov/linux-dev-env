@@ -257,7 +257,7 @@ Installs the agentic terminal workflow with each project's official native insta
 | Tool | Source | Notes |
 |------|--------|-------|
 | Claude Code | `claude.ai/install.sh` | Runs as `claude`; first launch prompts for authentication |
-| OpenAI Codex CLI | `chatgpt.com/codex/install.sh` | Runs as `codex`; first launch prompts for authentication |
+| OpenAI Codex CLI | `chatgpt.com/codex/install.sh` | Runs as `codex`; first launch prompts for authentication. `bubblewrap` (dnf) is installed first for its command sandbox |
 | OpenCode | `opencode.ai/install` | Runs as `opencode`; configure a provider with `/connect` |
 | Herdr | `herdr.dev/install.sh` | Persistent terminal workspaces for all three agents |
 

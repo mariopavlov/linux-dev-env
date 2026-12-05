@@ -41,6 +41,16 @@ install_native_tool \
     "https://claude.ai/install.sh" \
     bash
 
+# Codex sandboxes the commands it runs with bubblewrap (bwrap) on Linux; without
+# it Codex warns at startup and cannot enforce its sandbox.
+log_step "Bubblewrap (Codex sandbox)"
+if pkg_installed bubblewrap; then
+    log_skip "bubblewrap"
+else
+    dnf_install bubblewrap
+    log_success "bubblewrap installed"
+fi
+
 install_native_tool \
     codex \
     "OpenAI Codex CLI" \

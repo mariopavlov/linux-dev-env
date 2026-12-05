@@ -68,6 +68,21 @@ fi
 MOCK_CURL
 chmod +x "$MOCK_BIN/curl"
 
+# Codex sandboxes its shell commands with bubblewrap. rpm reports it missing
+# until the mocked `sudo dnf install` records it.
+export DNF_LOG="$TEST_ROOT/dnf.log"
+cat > "$MOCK_BIN/rpm" <<'MOCK_RPM'
+#!/usr/bin/env bash
+[[ "$1" == "-q" ]] && grep -qx "install -y $2" "$DNF_LOG" 2>/dev/null
+MOCK_RPM
+cat > "$MOCK_BIN/sudo" <<'MOCK_SUDO'
+#!/usr/bin/env bash
+[[ "$1" == "dnf" ]] || { echo "unexpected sudo: $*" >&2; exit 96; }
+shift
+echo "$*" >> "$DNF_LOG"
+MOCK_SUDO
+chmod +x "$MOCK_BIN/rpm" "$MOCK_BIN/sudo"
+
 assert_file() {
     local path="$1"
     if [[ ! -f "$path" ]]; then
@@ -102,7 +117,17 @@ if [[ "$(<"$COMPLETION_FILE")" != "complete -c herdr -f" ]]; then
     exit 1
 fi
 
+if [[ "$(grep -c bubblewrap "$DNF_LOG")" != "1" ]]; then
+    echo "expected bubblewrap to be installed exactly once" >&2
+    exit 1
+fi
+
 FAIL_INSTALLERS=1 bash "$SETUP_DIR/packages/agents.sh"
 FAIL_INSTALLERS=1 bash "$SETUP_DIR/install.sh" --agents
+
+if [[ "$(grep -c bubblewrap "$DNF_LOG")" != "1" ]]; then
+    echo "bubblewrap was reinstalled on a re-run" >&2
+    exit 1
+fi
 
 printf '%s\n' "agents_test.sh: PASS"
