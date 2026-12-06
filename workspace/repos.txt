@@ -23,3 +23,8 @@ git@github.com:mariopavlov/research.git
 git@github.com:mariopavlov/sandbox-koog.git
 git@github.com:mariopavlov/semantic-web-lab.git
 git@github.com:mariopavlov/socrates-pi.git
+
+
+## 
+git@github.com:mariopavlov/learning-lab.git
+git@github.com:mariopavlov/millwright.git
