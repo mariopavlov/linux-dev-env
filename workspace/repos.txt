@@ -28,3 +28,4 @@ git@github.com:mariopavlov/socrates-pi.git
 ## 
 git@github.com:mariopavlov/learning-lab.git
 git@github.com:mariopavlov/millwright.git
+git@github.com:mariopavlov/knowledge-factory.git
