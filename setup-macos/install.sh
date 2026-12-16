@@ -28,20 +28,21 @@ Usage: install.sh [STEPS...]
 
 Steps
   --all        Run every install step, in order:
-               base → mise → langs → apps → dotfiles → agents
+               base → mise → langs → apps → dotfiles → agents → ai
   --base       System layer: Homebrew, Ghostty, JetBrainsMono Nerd Font, Fish +
                Fisher, 1Password + CLI, Docker Desktop, Git config
   --mise       mise + every tool in dotfiles/dot_config/mise/config.toml
   --langs      C/C++ build tools, Rust (rustup), SDKMan, pynvim venv
-  --apps       Zed, VS Code, JetBrains Toolbox
+  --apps       Zed, VS Code, Chrome, Notion, Todoist, Sunsama, Roam Research
   --dotfiles   Apply dotfiles via Chezmoi (../dotfiles/)
   --agents     Claude Code, Codex, OpenCode, Herdr, integrations, Fish completion
+  --ai         Local models: Ollama, LM Studio (Apple Silicon only)
 
 Maintenance
   --update     Update everything already installed. Not part of --all:
                brew upgrade → mise up → rustup update → fisher update →
                chezmoi apply → lazy.nvim sync → agent CLI self-updates →
-               macOS software updates
+               local AI app versions → macOS software updates
   --repos SET  Also clone the missing repos in workspace/repos-SET.txt,
                e.g. --repos graphwise (repeatable). --update and --repos
                always clone workspace/repos.txt (personal).
@@ -66,6 +67,7 @@ RUN_APPS=false
 RUN_DOTFILES=false
 RUN_CLAUDE=false  # disabled: --claude is a no-op while skills are being rewritten
 RUN_AGENTS=false
+RUN_AI=false
 RUN_UPDATE=false
 REPO_SETS=()
 
@@ -78,13 +80,14 @@ while [[ $# -gt 0 ]]; do
     arg="$1"; shift
     case "$arg" in
         --all)      RUN_BASE=true; RUN_MISE=true; RUN_LANGS=true; RUN_APPS=true
-                    RUN_DOTFILES=true; RUN_AGENTS=true ;;
+                    RUN_DOTFILES=true; RUN_AGENTS=true; RUN_AI=true ;;
         --base)     RUN_BASE=true ;;
         --mise)     RUN_MISE=true ;;
         --langs)    RUN_LANGS=true ;;
         --apps)     RUN_APPS=true ;;
         --dotfiles) RUN_DOTFILES=true ;;
         --agents)   RUN_AGENTS=true ;;
+        --ai)       RUN_AI=true ;;
         --update)   RUN_UPDATE=true ;;
         --repos)    [[ $# -gt 0 ]] || { log_error "--repos needs a set name"; exit 1; }
                     REPO_SETS+=("$1"); shift ;;
@@ -174,6 +177,13 @@ if $RUN_UPDATE; then
     is_installed codex    && log_info "codex: self-updates on launch"
     log_success "Agent CLIs updated"
 
+    # Ollama and LM Studio update themselves, which is why `brew upgrade`
+    # skips them; report what is installed.
+    log_step "Local AI apps"
+    is_installed ollama && log_info "ollama: $(ollama --version 2>/dev/null | tail -n 1) — updates itself from the menu bar app"
+    [[ -d "/Applications/LM Studio.app" ]] && log_info "LM Studio: updates itself from the app"
+    log_success "Local AI apps checked"
+
     # The macOS counterpart of the Linux firmware check: list, then ask, since
     # some updates restart the machine.
     log_step "macOS software updates"
@@ -250,6 +260,10 @@ if $RUN_AGENTS; then
     run_step "Agentic development tools" bash "$SCRIPT_DIR/packages/agents.sh"
 fi
 
+if $RUN_AI; then
+    run_step "Local AI" bash "$SCRIPT_DIR/packages/ai.sh"
+fi
+
 # ── Summary ───────────────────────────────────────────────────────────────────
 echo ""
 echo -e "${BOLD}${GREEN}Setup complete!${RESET}"
@@ -276,4 +290,8 @@ fi
 if $RUN_AGENTS; then
     log_info "Agents: run 'claude', 'codex', or 'opencode' inside Herdr"
     log_info "Herdr: run 'herdr' to start or reattach; Fish completion is installed"
+fi
+if $RUN_AI; then
+    log_info "Ollama: open Ollama.app once to start the server, then 'ollama pull <model>'"
+    log_info "LM Studio: open it to download MLX models from its Discover tab"
 fi

@@ -59,9 +59,13 @@ assert_xcode_clt() {
 
 # load_brew_env — put Homebrew on PATH for this process if it is installed.
 # Apple Silicon uses /opt/homebrew, Intel uses /usr/local; neither is on the
-# PATH a fresh non-login bash gets.
+# PATH a fresh non-login bash gets. A brew already on PATH wins, which also
+# keeps the tests' mock brew ahead of a real one.
 load_brew_env() {
     local brew_bin
+    if is_installed brew; then
+        return 0
+    fi
     for brew_bin in /opt/homebrew/bin/brew /usr/local/bin/brew; do
         if [[ -x "$brew_bin" ]]; then
             eval "$("$brew_bin" shellenv)"

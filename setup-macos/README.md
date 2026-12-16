@@ -4,7 +4,7 @@ Modular, idempotent post-install scripts for **macOS** (Apple Silicon or Intel),
 
 It gives the Mac the same environment as the Linux directories in this repo: Ghostty with the
 JetBrainsMono Nerd Font, Fish + Starship, the shared mise tool manifest, LazyVim and the agent CLIs.
-Only the system layer differs.
+Only the system layer differs, plus a Mac-only `--ai` step for local models.
 
 > **No secrets in this repo.** SSH keys are managed by 1Password. Git credentials and tokens are
 > injected at runtime via `op run` — never stored here.
@@ -66,14 +66,15 @@ For SSH keys: enable **1Password → Settings → Developer → Use the SSH agen
 bash install.sh [flags]
 
 Steps:
-  --all        Run all steps (base → mise → langs → apps → dotfiles → agents)
+  --all        Run all steps (base → mise → langs → apps → dotfiles → agents → ai)
   --base       System layer: Homebrew, Ghostty, JetBrainsMono Nerd Font, Fish + Fisher,
                1Password + CLI, Docker Desktop, Git config
   --mise       mise + every tool pinned in dotfiles/dot_config/mise/config.toml
   --langs      C/C++ build tools, Rust (rustup), SDKMan, pynvim venv
-  --apps       Zed, VS Code, JetBrains Toolbox
+  --apps       Zed, VS Code, Chrome, Notion, Todoist, Sunsama, Roam Research
   --dotfiles   Apply dotfiles via Chezmoi
   --agents     Install Claude Code, Codex, OpenCode, Herdr, and integrations
+  --ai         Local models: Ollama, LM Studio (Apple Silicon only)
 
 Maintenance:
   --update     Update everything installed (not part of --all)
@@ -138,7 +139,11 @@ case Erlang has to compile from source.
 |-----|--------|-------|
 | Zed | cask `zed` | |
 | VS Code | cask `visual-studio-code` | |
-| JetBrains Toolbox | cask `jetbrains-toolbox` | Installs and updates the IDEs |
+| Google Chrome | cask `google-chrome` | Needed for Claude in Chrome |
+| Notion | cask `notion` | |
+| Todoist | cask `todoist-app` | There is no `todoist` cask |
+| Sunsama | cask `sunsama` | |
+| Roam Research | cask `roam-research` | Not `roam`, which is an unrelated app |
 
 Any app already in `/Applications` is skipped, whether or not Homebrew installed it. Raycast is
 not part of this step; it is installed by hand.
@@ -158,10 +163,21 @@ Identical to every Linux directory: Claude Code, OpenAI Codex CLI, OpenCode and 
 official native installers (all of them support macOS), plus Herdr's integrations and Fish
 completion.
 
+### `--ai` (packages/ai.sh)
+
+| App | Source | Notes |
+|-----|--------|-------|
+| Ollama | cask `ollama-app` | Menu bar app plus the `ollama` CLI; serves an OpenAI-compatible API on `localhost:11434` for agents such as OpenCode |
+| LM Studio | cask `lm-studio` | MLX models. Apple Silicon only, so skipped on Intel |
+
+Both update themselves, so `brew upgrade` skips them; `--update` only reports their versions. Like
+`--apps`, anything already in `/Applications` is skipped.
+
 ### `--update`
 
 `brew update && brew upgrade` (formulae and casks) → `mise up` → `rustup update` → `fisher update` →
-`chezmoi apply` → lazy.nvim sync → agent CLI self-updates → `softwareupdate --list`, with a
+`chezmoi apply` → lazy.nvim sync → agent CLI self-updates → local AI app versions →
+`softwareupdate --list`, with a
 confirmation before installing (some macOS updates restart the machine).
 
 ---
@@ -178,6 +194,10 @@ Starship and the Catppuccin Mocha theme.
 
 **GitHub CLI:** `gh auth login`
 
+**Ollama:** open Ollama.app once to start the server, then `ollama pull <model>`.
+
+**LM Studio:** open it and download MLX models from the Discover tab.
+
 **Neovim:** run `nvim` — LazyVim auto-bootstraps and installs all plugins on first launch.
 
 ---
@@ -193,11 +213,13 @@ setup-macos/
 │   ├── base.sh             # System layer: Homebrew, Ghostty, fonts, Fish, 1Password, Docker Desktop, Git
 │   ├── mise.sh             # mise + the shared tool manifest
 │   ├── languages.sh        # C/C++ build tools, Rust (rustup), SDKMan, pynvim
-│   ├── apps.sh             # Zed, VS Code, JetBrains Toolbox
+│   ├── apps.sh             # Zed, VS Code, Chrome, Notion, Todoist, Sunsama, Roam Research
 │   ├── claude.sh           # Claude Code config symlinks
-│   └── agents.sh           # AI agents, Herdr, integrations, Fish completion
+│   ├── agents.sh           # AI agents, Herdr, integrations, Fish completion
+│   └── ai.sh               # Local models: Ollama, LM Studio
 └── tests/
-    └── agents_test.sh      # Network-free agentic setup and idempotency test
+    ├── agents_test.sh      # Network-free agentic setup and idempotency test
+    └── casks_test.sh       # Network-free test of --apps and --ai with a mock brew
 ```
 
 There is no `--gaming`: the gaming stack is Linux-only.
