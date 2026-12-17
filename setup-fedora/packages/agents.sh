@@ -1,5 +1,11 @@
 #!/usr/bin/env bash
 # Agentic development tools: Claude Code, Codex, OpenCode, and Herdr
+#
+# All four are mise tools, listed in dotfiles/dot_config/mise/config.toml with
+# the other CLIs, so `mise up` updates them and every machine runs the same
+# versions. This step makes sure they are installed, removes the copies the
+# old native installers left behind, and sets up Herdr's agent integrations
+# and Fish completion.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -7,57 +13,60 @@ source "$SCRIPT_DIR/lib/utils.sh"
 
 assert_not_root
 
-# Native installers use these user-local locations. Export them now so tools
-# installed during this script are immediately available to later steps.
-export PATH="$HOME/.local/bin:$HOME/.opencode/bin:$PATH"
+AGENTS=(claude codex opencode herdr)
 
-install_native_tool() {
-    local command_name="$1"
-    local display_name="$2"
-    local installer_url="$3"
-    local installer_shell="$4"
+export PATH="$HOME/.local/share/mise/shims:$PATH"
 
-    log_step "$display_name"
+if ! is_installed mise; then
+    log_error "mise not found — run --mise first"
+    exit 1
+fi
 
-    if is_installed "$command_name"; then
-        log_skip "$display_name"
-        return
+# ── Old native installs ───────────────────────────────────────────────────────
+# Earlier versions of this step ran each agent's own installer, which put the
+# binaries in ~/.local/bin, ~/.local/share/claude, ~/.codex/packages and
+# ~/.opencode. Left in place they shadow the mise copies in any shell that puts
+# ~/.local/bin first, and OpenCode's installer only ever installs OpenCode 1.
+# Only the programs go: settings, sign-ins and sessions in ~/.claude, ~/.codex,
+# ~/.config/opencode and ~/.local/share/opencode stay.
+LEGACY_PATHS=(
+    "$HOME/.local/bin/claude"
+    "$HOME/.local/share/claude"
+    "$HOME/.local/bin/codex"
+    "$HOME/.local/bin/codex-code-mode-host"
+    "$HOME/.codex/packages/standalone"
+    "$HOME/.local/bin/herdr"
+    "$HOME/.opencode"
+)
+
+log_step "Old native agent installs"
+removed_legacy=false
+for legacy_path in "${LEGACY_PATHS[@]}"; do
+    if [[ -e "$legacy_path" || -L "$legacy_path" ]]; then
+        rm -rf "$legacy_path"
+        log_info "Removed $legacy_path"
+        removed_legacy=true
     fi
+done
+if $removed_legacy; then
+    log_success "Old native installs removed"
+else
+    log_info "None found"
+fi
 
-    curl -fsSL "$installer_url" | "$installer_shell"
-    hash -r
+# ── Agent CLIs ────────────────────────────────────────────────────────────────
+# Installs the versions config.toml asks for; a no-op once --mise has run.
+log_step "Agent CLIs (mise)"
+mise install "${AGENTS[@]}"
+hash -r
 
-    if ! is_installed "$command_name"; then
-        log_error "$display_name installer completed, but '$command_name' is not on PATH"
+for agent_name in "${AGENTS[@]}"; do
+    if ! is_installed "$agent_name"; then
+        log_error "'$agent_name' is not on PATH after mise install — is it in ~/.config/mise/config.toml? Run --dotfiles, then this step again"
         exit 1
     fi
-
-    log_success "$display_name installed"
-}
-
-install_native_tool \
-    claude \
-    "Claude Code" \
-    "https://claude.ai/install.sh" \
-    bash
-
-install_native_tool \
-    codex \
-    "OpenAI Codex CLI" \
-    "https://chatgpt.com/codex/install.sh" \
-    sh
-
-install_native_tool \
-    opencode \
-    "OpenCode" \
-    "https://opencode.ai/install" \
-    bash
-
-install_native_tool \
-    herdr \
-    "Herdr" \
-    "https://herdr.dev/install.sh" \
-    sh
+done
+log_success "Agent CLIs installed: ${AGENTS[*]}"
 
 # Herdr integrations require each agent's configuration directory to exist.
 # Fresh CLI installs may not create these directories until their first launch.
