@@ -73,7 +73,7 @@ Steps:
   --langs      C/C++ build tools, Rust (rustup), SDKMan, pynvim venv
   --apps       Zed, VS Code, Chrome, Notion, Todoist, Sunsama, Roam Research
   --dotfiles   Apply dotfiles via Chezmoi
-  --agents     Install Claude Code, Codex, OpenCode, Herdr, and integrations
+  --agents     Install Claude Code, Codex, OpenCode, Herdr (from mise), and integrations
   --ai         Local models: Ollama, LM Studio (Apple Silicon only)
 
 Maintenance:
@@ -93,7 +93,7 @@ Flags are composable: `bash install.sh --base --mise --langs`
 | Layer | Owner | What |
 |-------|-------|------|
 | **System** | Homebrew | Ghostty, Fish (the login shell, so it must be a real path in `/etc/shells`), 1Password, Docker Desktop, build tools, GUI apps |
-| **Tools** | `mise` | node, go, java, bun, python, erlang, elixir, uv, neovim, and the CLI tools — bat, chezmoi, eza, fd, fzf, gh, glab, jq, k9s, kind, lazygit, ripgrep, starship, zoxide |
+| **Tools** | `mise` | node, go, java, bun, python, erlang, elixir, uv, neovim, and the CLI tools — bat, chezmoi, eza, fd, fzf, gh, glab, jq, k9s, kind, lazygit, ripgrep, starship, zoxide — and the agent CLIs: claude, codex, opencode, herdr |
 
 The mise manifest — [`dotfiles/dot_config/mise/config.toml`](../dotfiles/dot_config/mise/config.toml)
 — is the same file every Linux directory uses, so a version change lands identically on the Mac.
@@ -159,9 +159,11 @@ macOS-aware:
 
 ### `--agents` (packages/agents.sh)
 
-Identical to every Linux directory: Claude Code, OpenAI Codex CLI, OpenCode and Herdr from their
-official native installers (all of them support macOS), plus Herdr's integrations and Fish
-completion.
+Identical to every Linux directory: Claude Code, OpenAI Codex CLI, OpenCode 2 and Herdr as mise
+tools, plus Herdr's integrations and Fish completion. Their own updaters are off, so `mise up` updates
+them. The step also removes binaries left by the old native installers
+(`~/.local/bin/{claude,codex,herdr}`, `~/.local/share/claude`, `~/.codex/packages/standalone`,
+`~/.opencode`); settings, sign-ins and sessions stay.
 
 ### `--ai` (packages/ai.sh)
 
@@ -176,7 +178,7 @@ Both update themselves, so `brew upgrade` skips them; `--update` only reports th
 ### `--update`
 
 `brew update && brew upgrade` (formulae and casks) → `mise up` → `rustup update` → `fisher update` →
-`chezmoi apply` → lazy.nvim sync → agent CLI self-updates → local AI app versions →
+`chezmoi apply` → lazy.nvim sync → local AI app versions →
 `softwareupdate --list`, with a
 confirmation before installing (some macOS updates restart the machine).
 

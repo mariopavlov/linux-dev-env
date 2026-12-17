@@ -35,13 +35,13 @@ Steps
   --langs      C/C++ build tools, Rust (rustup), SDKMan, pynvim venv
   --apps       Zed, VS Code, Chrome, Notion, Todoist, Sunsama, Roam Research
   --dotfiles   Apply dotfiles via Chezmoi (../dotfiles/)
-  --agents     Claude Code, Codex, OpenCode, Herdr, integrations, Fish completion
+  --agents     Claude Code, Codex, OpenCode, Herdr (from mise), integrations, Fish completion
   --ai         Local models: Ollama, LM Studio (Apple Silicon only)
 
 Maintenance
   --update     Update everything already installed. Not part of --all:
                brew upgrade → mise up → rustup update → fisher update →
-               chezmoi apply → lazy.nvim sync → agent CLI self-updates →
+               chezmoi apply → lazy.nvim sync →
                local AI app versions → macOS software updates
   --repos SET  Also clone the missing repos in workspace/repos-SET.txt,
                e.g. --repos graphwise (repeatable). --update and --repos
@@ -168,14 +168,8 @@ if $RUN_UPDATE; then
         log_skip "chezmoi (not installed)"
     fi
 
-    # Agent CLIs self-update on their own channels rather than through mise,
-    # which is why they are installed by their native installers in agents.sh.
-    log_step "Agent CLIs"
-    is_installed claude   && { claude update       || log_warn "claude update failed"; }
-    is_installed opencode && { opencode upgrade    || log_warn "opencode upgrade failed"; }
-    is_installed herdr    && { herdr self update   || log_warn "herdr self update failed"; }
-    is_installed codex    && log_info "codex: self-updates on launch"
-    log_success "Agent CLIs updated"
+    # The agent CLIs (claude, codex, opencode, herdr) are mise tools, so the
+    # `mise up` above has already updated them.
 
     # Ollama and LM Studio update themselves, which is why `brew upgrade`
     # skips them; report what is installed.

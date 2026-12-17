@@ -99,6 +99,6 @@ expect_cask ollama-app "Ollama.app"
 expect_cask lm-studio  "LM Studio.app"
 expect_no_cask zed
 
-bash "$SETUP_DIR/install.sh" --help | grep -q -- '--ai' || fail "--ai missing from --help"
+grep -q -- '--ai' <<<"$(bash "$SETUP_DIR/install.sh" --help)" || fail "--ai missing from --help"
 
 printf '%s\n' "casks_test.sh: PASS"

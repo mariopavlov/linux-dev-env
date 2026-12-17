@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# Network-free test of packages/agents.sh: a mock mise "installs" the agent
+# CLIs as shims, and old native installs are planted to check they are removed
+# while the agents' settings stay.
 set -euo pipefail
 
 TEST_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -8,31 +11,29 @@ trap 'rm -rf "$TEST_ROOT"' EXIT
 
 export HOME="$TEST_ROOT/home"
 MOCK_BIN="$TEST_ROOT/bin"
+SHIMS="$HOME/.local/share/mise/shims"
+export MISE_LOG="$TEST_ROOT/mise.log"
 mkdir -p "$HOME" "$MOCK_BIN"
 export PATH="$MOCK_BIN:/usr/bin:/bin"
 
+# Any network installer is a failure: everything must come from mise.
 cat > "$MOCK_BIN/curl" <<'MOCK_CURL'
 #!/usr/bin/env bash
+echo "curl unexpectedly invoked: $*" >&2
+exit 99
+MOCK_CURL
+
+cat > "$MOCK_BIN/mise" <<'MOCK_MISE'
+#!/usr/bin/env bash
 set -euo pipefail
-
-if [[ "${FAIL_INSTALLERS:-0}" == "1" ]]; then
-    echo "installer unexpectedly invoked" >&2
-    exit 99
-fi
-
-url="${*: -1}"
-case "$url" in
-    https://claude.ai/install.sh) command_name=claude ;;
-    https://chatgpt.com/codex/install.sh) command_name=codex ;;
-    https://opencode.ai/install) command_name=opencode ;;
-    https://herdr.dev/install.sh) command_name=herdr ;;
-    *) echo "unexpected installer URL: $url" >&2; exit 98 ;;
-esac
-
-if [[ "$command_name" == "herdr" ]]; then
-    cat <<'INSTALL_HERDR'
-mkdir -p "$HOME/.local/bin"
-cat > "$HOME/.local/bin/herdr" <<'HERDR'
+[[ "${1:-}" == "install" ]] || { echo "unexpected mise invocation: $*" >&2; exit 98; }
+shift
+echo "install $*" >> "$MISE_LOG"
+shims="$HOME/.local/share/mise/shims"
+mkdir -p "$shims"
+for tool in "$@"; do
+    if [[ "$tool" == "herdr" ]]; then
+        cat > "$shims/herdr" <<'HERDR'
 #!/usr/bin/env bash
 set -euo pipefail
 case "${1:-}" in
@@ -45,51 +46,60 @@ case "${1:-}" in
         [[ "${2:-}" == "fish" ]]
         printf '%s\n' 'complete -c herdr -f'
         ;;
-    --version)
-        printf '%s\n' 'herdr test'
-        ;;
     *)
         echo "unexpected herdr invocation: $*" >&2
         exit 97
         ;;
 esac
 HERDR
-chmod +x "$HOME/.local/bin/herdr"
-INSTALL_HERDR
-else
-    if [[ "$command_name" == "opencode" ]]; then
-        install_dir="$HOME/.opencode/bin"
     else
-        install_dir="$HOME/.local/bin"
+        printf '#!/usr/bin/env bash\n' > "$shims/$tool"
     fi
-    printf 'mkdir -p "%s"\nprintf "#!/usr/bin/env bash\\n" > "%s/%s"\nchmod +x "%s/%s"\n' \
-        "$install_dir" "$install_dir" "$command_name" "$install_dir" "$command_name"
-fi
-MOCK_CURL
-chmod +x "$MOCK_BIN/curl"
+    chmod +x "$shims/$tool"
+done
+MOCK_MISE
+chmod +x "$MOCK_BIN/curl" "$MOCK_BIN/mise"
 
-assert_file() {
-    local path="$1"
-    if [[ ! -f "$path" ]]; then
-        echo "expected file: $path" >&2
-        exit 1
-    fi
+# A brew already on PATH stops load_brew_env from putting the real Homebrew,
+# and with it the real mise, ahead of these mocks.
+printf '#!/usr/bin/env bash\n' > "$MOCK_BIN/brew"
+chmod +x "$MOCK_BIN/brew"
+
+fail() {
+    echo "FAIL: $*" >&2
+    exit 1
 }
 
-assert_executable() {
-    local path="$1"
-    if [[ ! -x "$path" ]]; then
-        echo "expected executable: $path" >&2
-        exit 1
-    fi
-}
+assert_file()       { [[ -f "$1" ]] || fail "expected file: $1"; }
+assert_executable() { [[ -x "$1" ]] || fail "expected executable: $1"; }
+assert_absent()     { [[ ! -e "$1" && ! -L "$1" ]] || fail "expected removed: $1"; }
+
+# ── Old native installs, plus settings that must survive ─────────────────────
+mkdir -p "$HOME/.local/bin" "$HOME/.local/share/claude/versions" \
+    "$HOME/.codex/packages/standalone/current/bin" "$HOME/.opencode/bin" \
+    "$HOME/.config/opencode"
+touch "$HOME/.local/share/claude/versions/2.1.0" \
+    "$HOME/.codex/packages/standalone/current/bin/codex" \
+    "$HOME/.opencode/bin/opencode" "$HOME/.local/bin/herdr" \
+    "$HOME/.codex/auth.json" "$HOME/.config/opencode/opencode.jsonc"
+ln -s "$HOME/.local/share/claude/versions/2.1.0" "$HOME/.local/bin/claude"
+ln -s "$HOME/.codex/packages/standalone/current/bin/codex" "$HOME/.local/bin/codex"
+touch "$HOME/.local/bin/unrelated-tool"
 
 bash "$SETUP_DIR/packages/agents.sh"
 
-for command_name in claude codex herdr; do
-    assert_executable "$HOME/.local/bin/$command_name"
+for legacy in .local/bin/claude .local/share/claude .local/bin/codex \
+              .codex/packages/standalone .local/bin/herdr .opencode; do
+    assert_absent "$HOME/$legacy"
 done
-assert_executable "$HOME/.opencode/bin/opencode"
+assert_file "$HOME/.codex/auth.json"
+assert_file "$HOME/.config/opencode/opencode.jsonc"
+assert_file "$HOME/.local/bin/unrelated-tool"
+
+grep -qx "install claude codex opencode herdr" "$MISE_LOG" || fail "expected mise install of the four agents"
+for command_name in claude codex opencode herdr; do
+    assert_executable "$SHIMS/$command_name"
+done
 
 for integration_name in claude codex opencode; do
     assert_file "$HOME/.cache/herdr-test/integrations/$integration_name"
@@ -97,12 +107,17 @@ done
 
 COMPLETION_FILE="$HOME/.config/fish/completions/herdr.fish"
 assert_file "$COMPLETION_FILE"
-if [[ "$(<"$COMPLETION_FILE")" != "complete -c herdr -f" ]]; then
-    echo "unexpected Fish completion content" >&2
-    exit 1
-fi
+[[ "$(<"$COMPLETION_FILE")" == "complete -c herdr -f" ]] || fail "unexpected Fish completion content"
 
-FAIL_INSTALLERS=1 bash "$SETUP_DIR/packages/agents.sh"
-FAIL_INSTALLERS=1 bash "$SETUP_DIR/install.sh" --agents
+# ── Re-runs are idempotent ────────────────────────────────────────────────────
+bash "$SETUP_DIR/packages/agents.sh"
+bash "$SETUP_DIR/install.sh" --agents
+
+# ── A mise that installs nothing is an error, not a silent pass ──────────────
+rm -rf "$SHIMS"
+printf '#!/usr/bin/env bash\nexit 0\n' > "$MOCK_BIN/mise"
+if bash "$SETUP_DIR/packages/agents.sh" >/dev/null 2>&1; then
+    fail "agents.sh succeeded although no agent CLI was installed"
+fi
 
 printf '%s\n' "agents_test.sh: PASS"
