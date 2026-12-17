@@ -45,6 +45,16 @@ neovim = "latest"
 "npm:neovim" = "latest"
 
 # ── Agent tooling ─────────────────────────────────────────────────────────────
+# The agent CLIs and Herdr, from their GitHub releases. Their own self-updaters
+# are off (DISABLE_AUTOUPDATER in config.fish, `update: disable` in
+# opencode.jsonc), so `mise up` is the one way they update. setup-*/packages/
+# agents.sh removes the copies the old native installers left behind.
+# OpenCode's own installer only ships OpenCode 1; mise's `latest` is OpenCode 2.
+claude   = "latest"
+codex    = "latest"
+opencode = "latest"
+herdr    = "latest"
+
 # Beads — issue tracker / memory layer for coding agents. Not in the mise
 # registry, so the backend is named explicitly. Ships goreleaser-style release
 # assets, which the `github:` backend resolves on its own.

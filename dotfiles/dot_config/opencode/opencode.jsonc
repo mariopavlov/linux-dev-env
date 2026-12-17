@@ -1,5 +1,8 @@
 {
   "$schema": "https://opencode.ai/config.json",
+  // mise installs and updates OpenCode (`mise up`); its own updater would add a
+  // second copy outside mise.
+  "update": "disable",
   // Ollama Cloud through the local Ollama daemon (run `ollama signin` once per machine).
   // Models are cloud-hosted, so the same config works on every machine.
   // Variants map to the reasoning effort Paperclip passes with --variant.

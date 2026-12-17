@@ -59,9 +59,10 @@ Repos already present are left alone (no pull). The SSH keys for GitHub/GitLab m
 ## Agentic Tooling
 
 `--agents` is also shared across every platform: Claude Code, OpenAI Codex CLI, OpenCode and
-[Herdr](https://herdr.dev) installed from their official native installers, plus Herdr's per-agent
-integrations and Fish completion. They stay outside mise deliberately — each self-updates on its own
-channel, which `install.sh --update` invokes.
+[Herdr](https://herdr.dev) as mise tools from the shared manifest, plus Herdr's per-agent integrations
+and Fish completion. Their own self-updaters are turned off, so `mise up` (part of `install.sh
+--update`) updates them like every other tool. The step removes copies left by the old native
+installers, which is also how OpenCode moves from 1 to 2 — its own installer only ships OpenCode 1.
 
 ## Quick Start (CachyOS)
 

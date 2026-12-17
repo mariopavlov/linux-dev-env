@@ -46,9 +46,12 @@ fish_add_path "$HOME/go/bin"
 # rustup anyway, and clippy/rustfmt/rust-analyzer are per-toolchain components).
 fish_add_path "$HOME/.cargo/bin"
 
-# Local user binaries — agent CLIs (claude, codex, opencode, herdr) land here
+# Local user binaries (the agent CLIs come from mise, below)
 fish_add_path "$HOME/.local/bin"
-fish_add_path "$HOME/.opencode/bin"
+
+# The agent CLIs are mise tools, so `mise up` updates them; their own updaters
+# would install a second copy outside mise. OpenCode's is off in opencode.jsonc.
+set -gx DISABLE_AUTOUPDATER 1
 
 # ── mise (tool version manager) ───────────────────────────────────────────────
 # Must come after fish_add_path so mise's tool paths (or shims) take precedence.
