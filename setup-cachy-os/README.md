@@ -69,7 +69,7 @@ Steps:
   --gaming     Steam, Lutris, Heroic, Wine/Proton, MangoHud
   --dotfiles   Apply dotfiles via Chezmoi
   --claude     Symlink Claude Code config into ~/.claude/
-  --agents     Install Claude Code, Codex, OpenCode, Herdr, and integrations
+  --agents     Install Claude Code, Codex, OpenCode, Herdr (from mise), and integrations
 
 Maintenance:
   --update     Update everything installed (not part of --all)
@@ -87,7 +87,7 @@ Tooling is split deliberately:
 | Layer | Owner | What |
 |-------|-------|------|
 | **System** | `paru` | Compilers and debuggers, Fish (it is the login shell, so it must be a real path in `/etc/shells`), Ghostty and Alacritty, fonts, Docker, git, curl, archive and system utilities |
-| **Tools** | `mise` | node, go, java, bun, python, erlang, elixir, uv, neovim, and the CLI tools — bat, chezmoi, eza, fd, fzf, gh, glab, jq, k9s, kind, lazygit, ripgrep, starship, zoxide |
+| **Tools** | `mise` | node, go, java, bun, python, erlang, elixir, uv, neovim, and the CLI tools — bat, chezmoi, eza, fd, fzf, gh, glab, jq, k9s, kind, lazygit, ripgrep, starship, zoxide — and the agent CLIs: claude, codex, opencode, herdr |
 
 On a rolling distro paru's versions are already current, so this split is **not** about freshness
 here. It is about this machine resolving the same tool versions, from the same manifest, as every
@@ -131,7 +131,7 @@ else, then installs every tool in the shared manifest.
 | Runtimes | node (lts), go, bun, python, erlang, elixir (includes Mix and IEx), java (temurin-21) |
 | Python tooling | uv |
 | Editor | neovim, `npm:neovim` (the Node provider, pinned as a tool so it survives a Node version change) |
-| CLI | bat, chezmoi, eza, fd, fzf, gh, glab, jq, k9s, kind, lazygit, ripgrep, starship, zoxide |
+| CLI | bat, chezmoi, eza, fd, fzf, gh, glab, jq, k9s, kind, lazygit, ripgrep, starship, zoxide — and the agent CLIs: claude, codex, opencode, herdr |
 
 > Chezmoi normally owns `~/.config/mise/config.toml`, but chezmoi is itself a mise-managed tool.
 > `mise.sh` breaks the cycle by copying the repo's manifest into place first; the later `--dotfiles`
@@ -161,8 +161,8 @@ PATH invites confusing breakage. Use mise's python plus uv instead.
 | JetBrains Toolbox | `paru` | `jetbrains-toolbox` |
 | GitHub Copilot CLI | `npm` (mise's Node) | `@github/copilot` — runs as `copilot`, installed **without** sudo |
 
-Codex moved out of this file — it is installed by `--agents` from its official native installer,
-alongside Claude Code, OpenCode and Herdr.
+Codex moved out of this file — it is installed by `--agents` from mise, alongside Claude Code,
+OpenCode and Herdr.
 
 ### `--gaming` (packages/gaming.sh)
 
@@ -180,8 +180,7 @@ alongside Claude Code, OpenCode and Herdr.
 
 ### `--update`
 
-Runs `paru -Syu` → `mise up` → `rustup update` → `fisher update` → `chezmoi apply` → agent CLI
-self-updates. Not part of `--all`.
+Runs `paru -Syu` → `mise up` → `rustup update` → `fisher update` → `chezmoi apply`. Not part of `--all`.
 
 ### `--dotfiles` (../dotfiles/)
 
@@ -200,19 +199,25 @@ Symlinks everything in `claude-skills/dot-claude/` into `~/.claude/`.
 
 ### `--agents` (packages/agents.sh)
 
-Installs the agentic terminal workflow with each project's official native installer:
+Installs the agentic terminal workflow. The four tools are mise tools, listed in the shared
+[`config.toml`](../dotfiles/dot_config/mise/config.toml), so `mise up` updates them:
 
 | Tool | Source | Notes |
 |------|--------|-------|
-| Claude Code | `claude.ai/install.sh` | Runs as `claude`; first launch prompts for authentication |
-| OpenAI Codex CLI | `chatgpt.com/codex/install.sh` | Runs as `codex`; first launch prompts for authentication |
-| OpenCode | `opencode.ai/install` | Runs as `opencode`; configure a provider with `/connect` |
-| Herdr | `herdr.dev/install.sh` | Persistent terminal workspaces for all three agents |
+| Claude Code | mise `claude` | Runs as `claude`; first launch prompts for authentication |
+| OpenAI Codex CLI | mise `codex` | Runs as `codex`; first launch prompts for authentication |
+| OpenCode | mise `opencode` | OpenCode 2 (its own installer only ships OpenCode 1). Runs as `opencode`; configure a provider with `/connect` |
+| Herdr | mise `herdr` | Persistent terminal workspaces for all three agents |
 
 The step also installs the Herdr integrations for Claude Code, Codex, and OpenCode so their native
 conversation sessions can be restored after a Herdr restart. Fish completion is generated at
 `~/.config/fish/completions/herdr.fish`. Re-running `--agents` skips installed binaries and refreshes
 the integrations and completion file.
+
+The agents' own updaters are off (`DISABLE_AUTOUPDATER` in `config.fish`, `"update": "disable"` in
+`opencode.jsonc`), so a second copy never appears outside mise. The step also removes binaries left by
+the old native installers (`~/.local/bin/{claude,codex,herdr}`, `~/.local/share/claude`,
+`~/.codex/packages/standalone`, `~/.opencode`); settings, sign-ins and sessions stay.
 
 ---
 

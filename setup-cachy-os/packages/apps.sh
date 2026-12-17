@@ -70,6 +70,6 @@ else
 fi
 
 # Codex, Claude Code, OpenCode and Herdr are installed by packages/agents.sh
-# from their official native installers — run `bash install.sh --agents`.
+# as mise tools — run `bash install.sh --agents`.
 
 log_success "apps.sh complete"
