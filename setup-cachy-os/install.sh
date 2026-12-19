@@ -40,7 +40,7 @@ Steps
                ChatGPT desktop, Copilot CLI
   --gaming     Steam, Lutris, Heroic, Wine/Proton
   --dotfiles   Apply dotfiles via Chezmoi (../dotfiles/)
-  --desktop    Hyprland/Noctalia: system-wide Catppuccin Mocha theme
+  --desktop    Hyprland/Noctalia: workspace keys, Catppuccin Mocha
   --claude     Symlink Claude Code config from claude-skills/ into ~/.claude/
   --agents     Claude Code, Codex, OpenCode, Herdr (from mise), integrations, Fish completion
 

@@ -186,7 +186,24 @@ OpenCode and Herdr.
 
 ### `--desktop` (packages/desktop.sh)
 
-Hyprland + Noctalia only (skipped elsewhere). Noctalia is the desktop shell of CachyOS's Hyprland
+Hyprland + Noctalia only (skipped elsewhere).
+
+**Workspaces.** CachyOS's own `~/.config/hypr` files are left as installed; our
+changes live in `dotfiles/dot_config/hypr/config/*.lua` (applied by `--dotfiles`) and this step adds
+a `require` line for each at the end of `hyprland.lua`, then reloads Hyprland and fails on config
+errors. `workspace-binds.lua` gives five persistent workspaces and these keys:
+
+| Keys | Action |
+|------|--------|
+| `Super + 1…5` | Go to workspace |
+| `Super + Shift + 1…5` | Move window there and follow it |
+| `Super + Shift + Alt + 1…5` | Move window there, stay here |
+| `Super + Tab` / `Super + Shift + Tab` | Next / previous workspace |
+| `Super + Ctrl + Tab` | Workspace you came from |
+| `Super + scroll` | Step through workspaces |
+| `Super + Alt + Tab` | Noctalia window switcher (CachyOS had it on `Super + Tab`) |
+
+**Theme.** Noctalia is the desktop shell of CachyOS's Hyprland
 edition: bar, launcher, notifications, lock screen, and the system-wide colour scheme. This step sets
 it to the built-in **Catppuccin** scheme in dark mode (Mocha), which Noctalia pushes to Hyprland, GTK,
 Qt/KDE, kitty, Alacritty and btop. Neovim, Ghostty, Herdr and Alacritty's own config are set to
@@ -284,7 +301,7 @@ setup-cachy-os/
 │   ├── languages.sh        # C/C++, Rust (rustup), SDKMan, pynvim
 │   ├── apps.sh             # Zed, VS Code, JetBrains Toolbox, Copilot CLI
 │   ├── gaming.sh           # Steam, Lutris, Heroic, Wine/Proton
-│   ├── desktop.sh          # Hyprland/Noctalia: Catppuccin Mocha theme
+│   ├── desktop.sh          # Hyprland/Noctalia: workspace keys, Catppuccin Mocha
 │   ├── claude.sh           # Claude Code config symlinks
 │   └── agents.sh           # AI agents, Herdr, integrations, Fish completion
 └── tests/

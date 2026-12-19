@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Desktop (Hyprland + Noctalia): the system-wide theme
+# Desktop (Hyprland + Noctalia): our Hyprland overrides and the system-wide theme
 #
 # Noctalia is the desktop shell CachyOS's Hyprland edition ships (bar,
 # launcher, notifications, lock screen). It owns the colour scheme and pushes
@@ -17,10 +17,47 @@ assert_not_root
 
 NOCTALIA_SCHEME="Catppuccin"
 
+# ── Hyprland: our overrides on top of CachyOS's config ────────────────────────
+# CachyOS ships ~/.config/hypr/hyprland.lua plus config/*.lua from /etc/skel.
+# Our changes live in separate files from the shared dotfiles (applied by
+# --dotfiles), each loaded last by a require line so CachyOS's own files stay
+# untouched and can still be compared with /etc/skel after an update.
+HYPR_DIR="$HOME/.config/hypr"
+HYPR_OVERRIDES=(workspace-binds)   # config/<name>.lua
+
+log_step "Hyprland overrides"
+
+if [[ ! -f "$HYPR_DIR/hyprland.lua" ]]; then
+    log_skip "Hyprland overrides (no ~/.config/hypr/hyprland.lua — not the Lua-config Hyprland edition)"
+else
+    for override in "${HYPR_OVERRIDES[@]}"; do
+        if [[ ! -f "$HYPR_DIR/config/$override.lua" ]]; then
+            log_warn "config/$override.lua missing — run --dotfiles first, then --desktop again"
+            continue
+        fi
+        if grep -qF "require(\"config.$override\")" "$HYPR_DIR/hyprland.lua"; then
+            log_skip "Hyprland override: $override"
+        else
+            printf '\n-- linux-dev-env dotfiles\nrequire("config.%s")\n' "$override" >> "$HYPR_DIR/hyprland.lua"
+            log_success "Hyprland override loaded: $override"
+        fi
+    done
+    if is_installed hyprctl && hyprctl version &>/dev/null; then
+        hyprctl reload >/dev/null
+        errors="$(hyprctl configerrors 2>/dev/null | tr -d '[:space:]')"
+        if [[ -n "$errors" ]]; then
+            log_error "Hyprland reports config errors — run: hyprctl configerrors"
+            exit 1
+        fi
+        log_success "Hyprland reloaded"
+    fi
+fi
+
 log_step "Noctalia colour scheme"
 
 if ! is_installed noctalia; then
     log_skip "Noctalia (not installed — not the CachyOS Hyprland edition)"
+    log_success "desktop.sh complete"
     exit 0
 fi
 
