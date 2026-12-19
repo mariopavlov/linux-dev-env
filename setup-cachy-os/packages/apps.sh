@@ -125,11 +125,17 @@ else
     log_success "ai-usagebar installed"
 fi
 
-# Claude and Codex are on by default; Antigravity is read through `agy`, so it
-# is switched on only where that CLI is installed.
-if is_installed agy && is_installed ai-usagebar; then
-    ai-usagebar settings enable antigravity >/dev/null
-    log_success "ai-usagebar: Antigravity enabled"
+# Providers: Claude and Codex are on by default and read the CLIs' own
+# sign-ins. Antigravity is read through `agy`, so it is switched on only where
+# that CLI is installed. Z.AI and OpenRouter are on by default too but need API
+# keys we don't use, so they are switched off rather than listed as errors.
+# Usage shows once each agent is signed in (claude, codex, agy).
+if is_installed ai-usagebar; then
+    agy_on=false
+    is_installed agy && agy_on=true
+    printf '{"schema_version":1,"vendors":{"antigravity":%s,"zai":false,"openrouter":false}}' "$agy_on" \
+        | ai-usagebar settings apply >/dev/null
+    log_success "ai-usagebar providers: Claude, Codex$([[ $agy_on == true ]] && echo ', Antigravity')"
 fi
 
 # Codex, Claude Code, OpenCode and Herdr are installed by packages/agents.sh
