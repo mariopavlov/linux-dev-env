@@ -23,13 +23,23 @@ NOCTALIA_SCHEME="Catppuccin"
 # --dotfiles), each loaded last by a require line so CachyOS's own files stay
 # untouched and can still be compared with /etc/skel after an update.
 HYPR_DIR="$HOME/.config/hypr"
-HYPR_OVERRIDES=(workspace-binds)   # config/<name>.lua
+HYPR_OVERRIDES=(keybinds)          # config/<name>.lua
+# Overrides from earlier versions, now folded into keybinds.lua: their require
+# lines are dropped so Hyprland does not load a stale copy.
+HYPR_RETIRED=(workspace-binds plugin-binds)
 
 log_step "Hyprland overrides"
 
 if [[ ! -f "$HYPR_DIR/hyprland.lua" ]]; then
     log_skip "Hyprland overrides (no ~/.config/hypr/hyprland.lua — not the Lua-config Hyprland edition)"
 else
+    for retired in "${HYPR_RETIRED[@]}"; do
+        if grep -qF "require(\"config.$retired\")" "$HYPR_DIR/hyprland.lua"; then
+            sed -i "/require(\"config\.$retired\")/d" "$HYPR_DIR/hyprland.lua"
+            rm -f "$HYPR_DIR/config/$retired.lua"
+            log_success "Hyprland override retired: $retired (now in keybinds.lua)"
+        fi
+    done
     for override in "${HYPR_OVERRIDES[@]}"; do
         if [[ ! -f "$HYPR_DIR/config/$override.lua" ]]; then
             log_warn "config/$override.lua missing — run --dotfiles first, then --desktop again"
@@ -78,5 +88,26 @@ fi
 
 noctalia msg theme-mode-set dark >/dev/null
 log_success "Noctalia theme mode: dark (Catppuccin Mocha)"
+
+# ── Noctalia plugins ──────────────────────────────────────────────────────────
+# From Noctalia's community plugin source; config/keybinds.lua binds their
+# panels to the same keys as Omarchy (SUPER + K, SUPER + CTRL + X).
+#   kenn/keybind-cheatsheet  searchable list of the live Hyprland binds
+#   felipeartur/ai-usagebar  Claude/Codex/… plan usage, read by the ai-usagebar
+#                            CLI from the agents' own sign-ins (installed by apps.sh)
+NOCTALIA_PLUGINS=(kenn/keybind-cheatsheet felipeartur/ai-usagebar)
+
+log_step "Noctalia plugins"
+
+plugin_list="$(noctalia msg plugins list 2>/dev/null || true)"
+for plugin in "${NOCTALIA_PLUGINS[@]}"; do
+    if grep -qE "^$plugin .* enabled" <<<"$plugin_list"; then
+        log_skip "Noctalia plugin: $plugin"
+    elif noctalia msg plugins enable "$plugin" >/dev/null; then
+        log_success "Noctalia plugin enabled: $plugin"
+    else
+        log_warn "Could not enable Noctalia plugin $plugin — try: noctalia msg plugins enable $plugin"
+    fi
+done
 
 log_success "desktop.sh complete"

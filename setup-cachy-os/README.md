@@ -165,6 +165,8 @@ PATH invites confusing breakage. Use mise's python plus uv instead.
 | Claude Desktop | `paru` | `claude-desktop`, from the `[cachyos]` repo |
 | ChatGPT desktop | OpenAI's `install-arch.sh` | Adds the signed `[openai-chatgpt]` pacman repo, installs `chatgpt-bin`; `paru -Syu` updates it after that |
 | GitHub Copilot CLI | `npm` (mise's Node) | `@github/copilot` — runs as `copilot`, installed **without** sudo |
+| Antigravity CLI | `paru` | `antigravity-cli`, from the `[cachyos]` repo — runs as `agy` |
+| ai-usagebar | `paru` (AUR) | `ai-usagebar-bin` — CLI behind the Noctalia AI Usage panel (`Super + Ctrl + X`) |
 
 Codex moved out of this file — it is installed by `--agents` from mise, alongside Claude Code,
 OpenCode and Herdr.
@@ -191,17 +193,34 @@ Hyprland + Noctalia only (skipped elsewhere).
 **Workspaces.** CachyOS's own `~/.config/hypr` files are left as installed; our
 changes live in `dotfiles/dot_config/hypr/config/*.lua` (applied by `--dotfiles`) and this step adds
 a `require` line for each at the end of `hyprland.lua`, then reloads Hyprland and fails on config
-errors. `workspace-binds.lua` gives five persistent workspaces and these keys:
+errors. `keybinds.lua` holds the whole keymap: it binds every key CachyOS's `binds.lua` does
+again, each with a description, in ten numbered groups (Applications, System, Window management,
+Focus, Moving windows, Workspaces, Monitors, Media, Brightness, Screenshots). Press `Super + K` to
+see it. It also adds two persistent workspaces (five in all). Changed from CachyOS:
 
 | Keys | Action |
 |------|--------|
-| `Super + 1…5` | Go to workspace |
+| `Super + 1…5` | Go to workspace (CachyOS: focus monitor) |
 | `Super + Shift + 1…5` | Move window there and follow it |
 | `Super + Shift + Alt + 1…5` | Move window there, stay here |
 | `Super + Tab` / `Super + Shift + Tab` | Next / previous workspace |
 | `Super + Ctrl + Tab` | Workspace you came from |
 | `Super + scroll` | Step through workspaces |
 | `Super + Alt + Tab` | Noctalia window switcher (CachyOS had it on `Super + Tab`) |
+
+**Plugins.** Two Noctalia community plugins are enabled, and `keybinds.lua` binds them to the
+same keys as Omarchy:
+
+| Keys | Plugin | Shows |
+|------|--------|-------|
+| `Super + K` | `kenn/keybind-cheatsheet` | Searchable list of the live Hyprland keybindings |
+| `Super + Ctrl + X` | `felipeartur/ai-usagebar` | Plan usage and reset times for Claude, Codex, Copilot, … |
+
+The usage plugin runs the `ai-usagebar` CLI (installed by `--apps`), which reads the sign-ins the
+agent CLIs already keep; `--apps` also switches on Antigravity when `agy` is installed. Its bar
+widget (Claude, Codex, Antigravity) is set in `dotfiles/dot_config/noctalia/config.toml`, which is
+CachyOS's default Noctalia config plus that widget. Sign in to each agent once (`claude`, `codex`,
+`agy`) for its usage to show.
 
 **Theme.** Noctalia is the desktop shell of CachyOS's Hyprland
 edition: bar, launcher, notifications, lock screen, and the system-wide colour scheme. This step sets

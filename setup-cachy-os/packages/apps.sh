@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Desktop applications: Zed, VS Code, JetBrains Toolbox, Claude Desktop, ChatGPT, Copilot CLI
+# Desktop applications: Zed, VS Code, JetBrains Toolbox, Claude Desktop, ChatGPT, Copilot CLI, Antigravity CLI, ai-usagebar
 #
 # The other agent CLIs (Claude Code, Codex, OpenCode, Herdr) live in agents.sh.
 set -euo pipefail
@@ -97,6 +97,39 @@ elif ! is_installed npm; then
 else
     npm install -g @github/copilot
     log_success "Copilot CLI installed"
+fi
+
+# ── Antigravity CLI ───────────────────────────────────────────────────────────
+# Google's agent CLI (`agy`). Packaged in the [cachyos] repo, so it updates with
+# paru -Syu. Sign in once by running `agy`.
+log_step "Antigravity CLI"
+
+if is_installed agy; then
+    log_skip "Antigravity CLI ($(agy --version 2>/dev/null | head -1 || echo 'already installed'))"
+else
+    paru_install cachyos/antigravity-cli
+    log_success "Antigravity CLI installed — run 'agy' once to sign in"
+fi
+
+# ── ai-usagebar ───────────────────────────────────────────────────────────────
+# CLI behind the Noctalia "AI Usage" plugin (SUPER + CTRL + X, enabled by
+# --desktop). It reads plan limits for Claude, Codex, Copilot, … from the
+# sign-ins those CLIs already keep; nothing to configure for them.
+# -bin: the prebuilt release, so no Rust toolchain build.
+log_step "ai-usagebar"
+
+if is_installed ai-usagebar; then
+    log_skip "ai-usagebar ($(ai-usagebar --version 2>/dev/null || echo 'already installed'))"
+else
+    paru_install ai-usagebar-bin
+    log_success "ai-usagebar installed"
+fi
+
+# Claude and Codex are on by default; Antigravity is read through `agy`, so it
+# is switched on only where that CLI is installed.
+if is_installed agy && is_installed ai-usagebar; then
+    ai-usagebar settings enable antigravity >/dev/null
+    log_success "ai-usagebar: Antigravity enabled"
 fi
 
 # Codex, Claude Code, OpenCode and Herdr are installed by packages/agents.sh
