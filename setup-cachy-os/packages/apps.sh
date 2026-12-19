@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Desktop applications: Zed, Zeal, Spotify, VS Code, JetBrains Toolbox, Claude Desktop, ChatGPT, Copilot CLI, Antigravity CLI, ai-usagebar
+# Desktop applications: Zed, Zeal, Spotify, Google Chrome, VS Code, JetBrains Toolbox, Claude Desktop, ChatGPT, Copilot CLI, Antigravity CLI, ai-usagebar
 #
 # The other agent CLIs (Claude Code, Codex, OpenCode, Herdr) live in agents.sh.
 set -euo pipefail
@@ -43,6 +43,18 @@ if pkg_installed spotify-launcher; then
 else
     paru_install spotify-launcher
     log_success "Spotify installed — the first launch downloads the client"
+fi
+
+# ── Google Chrome ─────────────────────────────────────────────────────────────
+# Not in the Arch/CachyOS repos: the AUR's google-chrome repackages Google's
+# official stable .deb, checked against its checksum. paru -Syu updates it.
+log_step "Google Chrome"
+
+if pkg_installed google-chrome; then
+    log_skip "Google Chrome ($(pacman -Q google-chrome | awk '{print $2}'))"
+else
+    paru_install google-chrome
+    log_success "Google Chrome installed"
 fi
 
 # ── VS Code ───────────────────────────────────────────────────────────────────

@@ -161,6 +161,7 @@ PATH invites confusing breakage. Use mise's python plus uv instead.
 | Zed | `paru` | `zed` |
 | Zeal | `paru` | `zeal` — offline docs browser, Dash's docsets; add them in Tools → Docsets |
 | Spotify | `paru` | `spotify-launcher`, from the official repos — fetches Spotify's signed client and updates it on each launch |
+| Google Chrome | `paru` (AUR) | `google-chrome` — Google's official stable release, repackaged |
 | VS Code | `paru` | `visual-studio-code-bin` |
 | VS Code Insiders | `paru` | `visual-studio-code-insiders-bin` |
 | JetBrains Toolbox | `paru` | `jetbrains-toolbox` |
