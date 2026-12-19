@@ -37,7 +37,7 @@ Steps
   --dotfiles   Apply dotfiles via Chezmoi (../dotfiles/)
   --claude     Symlink Claude Code config from claude-skills/ into ~/.claude/
   --agents     Claude Code, Codex, OpenCode, Herdr (from mise), integrations, Fish completion
-  --paperclip  Paperclip as a system service (localhost:3100) + the Keystone agent team
+  --paperclip  Paperclip as an on-demand system service (localhost:3100) + the Keystone agent team
   --glab-graphwise  Install the optional 1Password profile; excluded from --all
 
 Maintenance
@@ -272,5 +272,5 @@ if $RUN_AGENTS; then
     log_info "Herdr: run 'herdr' to start or reattach; Fish completion is installed"
 fi
 if $RUN_PAPERCLIP; then
-    log_info "Paperclip: http://localhost:3100 — 'sudo systemctl status paperclip' for the service"
+    log_info "Paperclip: http://localhost:3100 — on demand: 'sudo systemctl start paperclip' (not at boot)"
 fi

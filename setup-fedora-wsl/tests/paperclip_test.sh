@@ -55,9 +55,16 @@ if [[ "$1" == "dnf" ]]; then echo "$*" >> "$LOG_DIR/dnf.log"; exit 0; fi
 "$@"
 MOCK
 
+# The unit runs (it was started by an earlier run) unless MOCK_UNIT_ACTIVE=0, a
+# fresh machine. MOCK_UNIT_ENABLED=1 stands for an install from before
+# Paperclip became on-demand, when it was enabled at boot.
 cat > "$MOCK_BIN/systemctl" <<'MOCK'
 #!/usr/bin/env bash
 echo "$*" >> "$LOG_DIR/systemctl.log"
+case "$1" in
+    is-enabled) [[ "${MOCK_UNIT_ENABLED:-0}" == 1 ]] ;;
+    is-active)  [[ "${MOCK_UNIT_ACTIVE:-1}" == 1 ]] ;;
+esac
 MOCK
 
 cat > "$MOCK_BIN/codex" <<'MOCK'
@@ -80,7 +87,7 @@ UNIT="$SYSTEMD_UNIT_DIR/paperclip.service"
 CONFIG="$HOME/.paperclip/instances/default/config.json"
 
 export PAPERCLIP_BOARD_API_KEY=test-board-key
-OUT="$(bash "$SETUP_DIR/packages/paperclip.sh" 2>&1)"
+OUT="$(MOCK_UNIT_ACTIVE=0 bash "$SETUP_DIR/packages/paperclip.sh" 2>&1)"
 
 assert_contains "$LOG_DIR/npx.log" "-y paperclipai@2026.1202.0 install --version 2026.1202.0 --yes"
 assert_contains "$LOG_DIR/paperclipai.log" "onboard --yes --no-install-service"
@@ -96,7 +103,8 @@ assert_contains "$UNIT" "Environment=PAPERCLIP_TELEMETRY_DISABLED=1"
 assert_contains "$UNIT" "Environment=PATH=$HOME/.local/bin:$HOME/.opencode/bin:$HOME/.local/share/mise/shims:/usr/local/bin:/usr/bin:/bin"
 assert_contains "$UNIT" "Restart=on-failure"
 assert_contains "$LOG_DIR/systemctl.log" "daemon-reload"
-assert_contains "$LOG_DIR/systemctl.log" "enable --now paperclip.service"
+grep -qxF "start paperclip.service" "$LOG_DIR/systemctl.log" || fail "a fresh install did not start paperclip.service"
+grep -qE "^enable" "$LOG_DIR/systemctl.log" && fail "paperclip.service must not be enabled at boot"
 [[ "$(count_lines "$LOG_DIR/configure.log" configure)" == 1 ]] || fail "configure.sh not run after install"
 
 grep -qF "codex login" <<<"$OUT" || fail "expected a codex login warning"
@@ -114,8 +122,10 @@ touch "$FAKE_NODE"
 
 : > "$LOG_DIR/systemctl.log"
 : > "$LOG_DIR/configure.log"
-bash "$SETUP_DIR/install.sh" --paperclip >/dev/null 2>&1
-assert_contains "$LOG_DIR/systemctl.log" "enable --now paperclip.service"
+MOCK_UNIT_ENABLED=1 bash "$SETUP_DIR/install.sh" --paperclip >/dev/null 2>&1
+assert_contains "$LOG_DIR/systemctl.log" "disable paperclip.service"
+assert_contains "$LOG_DIR/systemctl.log" "start paperclip.service"
+grep -qE "^enable" "$LOG_DIR/systemctl.log" && fail "paperclip.service must not be enabled at boot"
 assert_contains "$LOG_DIR/configure.log" "configure"
 
 cat > "$PAPERCLIP_CONFIGURE" <<'MOCK'

@@ -323,19 +323,21 @@ the loopback-bound server. If it does not, set `localhostForwarding=true` (or
 `networkingMode=mirrored`) under `[wsl2]` in `%UserProfile%\.wslconfig` and run `wsl --shutdown`.
 Check from PowerShell with `curl.exe -s -o NUL -w "%{http_code}" http://localhost:3100` — expect `200`.
 
-**After a WSL restart or Windows reboot** the service starts when the distro boots, but Windows
-only boots WSL when something runs `wsl`. Register a logon task once, from PowerShell, so the
-distro boots and stays up (a running client keeps WSL's idle timeout from stopping it):
+**Starting it:** Paperclip does not start at boot. Start it when you want it, and stop it when
+you're done:
 
-```powershell
-$a = New-ScheduledTaskAction -Execute "wsl.exe" -Argument "-d FedoraLinux-44 --exec sleep infinity"
-$t = New-ScheduledTaskTrigger -AtLogOn
-$s = New-ScheduledTaskSettingsSet -ExecutionTimeLimit 0 -Hidden
-Register-ScheduledTask -TaskName "WSL Paperclip" -Action $a -Trigger $t -Settings $s
+```bash
+sudo systemctl start paperclip      # then open http://localhost:3100
+sudo systemctl stop paperclip
 ```
 
-Use your distro name from `wsl -l -v`. Verify after `wsl --shutdown` or a reboot, *before* opening a
-terminal: `curl.exe -s -o NUL -w "%{http_code}" http://localhost:3100` → `200`.
+Earlier versions enabled it at boot and had you register a Windows logon task, "WSL Paperclip", to
+keep WSL running for it. `--paperclip` now disables the boot start; remove the task once, from
+PowerShell:
+
+```powershell
+Unregister-ScheduledTask -TaskName "WSL Paperclip" -Confirm:$false
+```
 
 **Operating it:**
 

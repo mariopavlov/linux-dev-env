@@ -6,6 +6,9 @@
 # skips postinstall scripts, which leaves the embedded PostgreSQL without its
 # shared-library symlinks. Runs as a *system* unit with User=$USER because the
 # per-user systemd manager (user@UID.service) fails to start on this WSL.
+# The unit is installed but not enabled: Paperclip starts on demand
+# (`sudo systemctl start paperclip`), never at boot. This step starts it for
+# its own setup and leaves it running.
 # Ends by running paperclip/configure.sh, which imports the Keystone agent team.
 set -euo pipefail
 
@@ -118,12 +121,18 @@ if [[ "$unit" != "$(cat "$UNIT_DIR/paperclip.service" 2>/dev/null)" ]]; then
     restart_needed=true
 fi
 sudo systemctl daemon-reload
-sudo systemctl enable --now paperclip.service
-if $restart_needed; then
+# Earlier versions enabled it at boot; on-demand now.
+if systemctl is-enabled --quiet paperclip.service 2>/dev/null; then
+    sudo systemctl disable paperclip.service >/dev/null 2>&1
+    log_success "paperclip.service no longer starts at boot"
+fi
+if systemctl is-active --quiet paperclip.service && $restart_needed; then
     sudo systemctl restart paperclip.service
     log_info "paperclip.service restarted to pick up the new install or unit"
+else
+    sudo systemctl start paperclip.service
 fi
-log_success "paperclip.service enabled ($UNIT_DIR/paperclip.service)"
+log_success "paperclip.service installed, on demand ($UNIT_DIR/paperclip.service)"
 
 log_step "Keystone agent team"
 for _ in $(seq 1 "$HEALTH_TIMEOUT"); do
@@ -161,4 +170,5 @@ if ! codex login status >/dev/null 2>&1; then
 fi
 
 log_info "Paperclip UI: http://localhost:3100 (also from Windows)"
+log_info "Paperclip does not start at boot: 'sudo systemctl start paperclip' / 'stop paperclip'"
 log_success "paperclip.sh complete"
