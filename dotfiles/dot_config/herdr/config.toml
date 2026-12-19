@@ -3,11 +3,11 @@ onboarding = false
 # ── Theme shortlist (previewed 2026-08-28) ────────────────────────────────────
 # ★ kanagawa      — cool base, warm muted earth accents; ink-wash feel
 # ★ tokyo-night   — cool, punchy, high contrast
-# ★ catppuccin    — cool, medium contrast; matches ghostty + nvim (Mocha)
+# ★ catppuccin    — cool, medium contrast; matches ghostty + nvim (Mocha) — in use
 # Also previewed: solarized, rose-pine, gruvbox, dracula, nord (matches
-# alacritty), vesper, one-dark, terminal (inherits the host terminal palette).
+# the old alacritty colours), vesper, one-dark, terminal (inherits the host terminal palette).
 [theme]
-name = "kanagawa"
+name = "catppuccin"
 
 [ui]
 agent_panel_sort = "spaces"
