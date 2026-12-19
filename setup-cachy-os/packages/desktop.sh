@@ -23,7 +23,7 @@ NOCTALIA_SCHEME="Catppuccin"
 # --dotfiles), each loaded last by a require line so CachyOS's own files stay
 # untouched and can still be compared with /etc/skel after an update.
 HYPR_DIR="$HOME/.config/hypr"
-HYPR_OVERRIDES=(keybinds)          # config/<name>.lua
+HYPR_OVERRIDES=(keybinds scratchpad)   # config/<name>.lua
 # Overrides from earlier versions, now folded into keybinds.lua: their require
 # lines are dropped so Hyprland does not load a stale copy.
 HYPR_RETIRED=(workspace-binds plugin-binds)
@@ -124,5 +124,13 @@ for plugin in "${NOCTALIA_PLUGINS[@]}"; do
         log_warn "Could not enable Noctalia plugin $plugin — try: noctalia msg plugins enable $plugin"
     fi
 done
+
+# The cheatsheet keeps its list in a cache and rebuilds it only when asked, so
+# keys added to keybinds.lua (reloaded above) would not show on SUPER + K.
+if noctalia msg plugin kenn/keybind-cheatsheet:data all refresh >/dev/null 2>&1; then
+    log_success "Keybind cheatsheet refreshed"
+else
+    log_warn "Could not refresh the keybind cheatsheet — try: noctalia msg plugin kenn/keybind-cheatsheet:data all refresh"
+fi
 
 log_success "desktop.sh complete"

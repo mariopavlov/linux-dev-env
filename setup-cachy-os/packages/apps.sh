@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Desktop applications: Zed, Zeal, VS Code, JetBrains Toolbox, Claude Desktop, ChatGPT, Copilot CLI, Antigravity CLI, ai-usagebar
+# Desktop applications: Zed, Zeal, Spotify, VS Code, JetBrains Toolbox, Claude Desktop, ChatGPT, Copilot CLI, Antigravity CLI, ai-usagebar
 #
 # The other agent CLIs (Claude Code, Codex, OpenCode, Herdr) live in agents.sh.
 set -euo pipefail
@@ -30,6 +30,19 @@ if pkg_installed zeal; then
 else
     paru_install zeal
     log_success "Zeal installed — add docsets in Tools → Docsets"
+fi
+
+# ── Spotify ───────────────────────────────────────────────────────────────────
+# spotify-launcher is in the official repos: it fetches Spotify's own signed
+# client from their apt repository and keeps it updated on each launch, so no
+# AUR repackaging. The first launch downloads the client; then sign in.
+log_step "Spotify"
+
+if pkg_installed spotify-launcher; then
+    log_skip "Spotify ($(pacman -Q spotify-launcher | awk '{print $2}'))"
+else
+    paru_install spotify-launcher
+    log_success "Spotify installed — the first launch downloads the client"
 fi
 
 # ── VS Code ───────────────────────────────────────────────────────────────────
