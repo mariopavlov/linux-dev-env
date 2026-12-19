@@ -116,6 +116,10 @@ bind("SUPER + CONTROL + Tab",    hl.dsp.focus({ workspace = "previous" }),  { de
 bind("SUPER + mouse_down",       hl.dsp.focus({ workspace = "e+1" }),       { desc = "Next workspace (scroll)" })
 bind("SUPER + mouse_up",         hl.dsp.focus({ workspace = "e-1" }),       { desc = "Previous workspace (scroll)" })
 bind("SUPER + CONTROL + Down",   hl.dsp.focus({ workspace = "emptym" }),    { desc = "First empty workspace" })
+-- CachyOS's windowrules.lua sends games and launchers that run through Proton
+-- (Battle.net, Steam games: class steam_app_*) to the workspace "gaming".
+bind("SUPER + G",                hl.dsp.focus({ workspace = "name:gaming" }), { desc = "Gaming workspace (games, Battle.net)" })
+bind("SUPER + SHIFT + G",        hl.dsp.window.move({ workspace = "name:gaming" }), { desc = "Move window to the gaming workspace" })
 bind("SUPER + S",                hl.dsp.workspace.toggle_special(),         { desc = "Show / hide scratchpad" })
 bind("SUPER + SHIFT + S",        hl.dsp.window.move({ workspace = "special" }), { desc = "Move window to scratchpad" })
 
@@ -159,4 +163,7 @@ bind("XF86MonBrightnessDown",    hl.dsp.exec_cmd(noctCall .. "brightness-down"),
 -- 10. Screenshots
 bind("Print",                    hl.dsp.exec_cmd(noctCall .. "screenshot-region"),     { desc = "Screenshot a region" })
 bind("SUPER + Print",            hl.dsp.exec_cmd(noctCall .. "screenshot-fullscreen"), { desc = "Screenshot the whole screen" })
+-- The same two for keyboards without a Print key (SUPER + SHIFT + S is the scratchpad).
+bind("SUPER + CONTROL + S",         hl.dsp.exec_cmd(noctCall .. "screenshot-region"),     { desc = "Screenshot a region" })
+bind("SUPER + CONTROL + SHIFT + S", hl.dsp.exec_cmd(noctCall .. "screenshot-fullscreen"), { desc = "Screenshot the whole screen" })
 bind("SUPER + P",                hl.dsp.exec_cmd("hyprpicker -a -n"),                  { desc = "Pick a colour (copies it)" })
