@@ -29,14 +29,18 @@ Usage: install.sh [STEPS...]
 
 Steps
   --all        Run every install step, in order:
-               base → mise → langs → apps → gaming → dotfiles → claude → agents
-  --base       System layer: paru packages, Ghostty/Alacritty, fonts, Fish +
+               base → mise → langs → apps → gaming → dotfiles → desktop →
+               claude → agents
+  --base       System layer: paru packages, kitty/Ghostty/Alacritty, 1Password,
+               fonts, Fish +
                Fisher, Docker, Git config
   --mise       mise + every tool in dotfiles/dot_config/mise/config.toml
   --langs      C/C++ toolchain, Rust (rustup), SDKMan, pynvim venv
-  --apps       Zed, VS Code, VS Code Insiders, JetBrains Toolbox, Copilot CLI
+  --apps       Zed, VS Code (+Insiders), JetBrains Toolbox, Claude Desktop,
+               ChatGPT desktop, Copilot CLI
   --gaming     Steam, Lutris, Heroic, Wine/Proton
   --dotfiles   Apply dotfiles via Chezmoi (../dotfiles/)
+  --desktop    Hyprland/Noctalia: system-wide Catppuccin Mocha theme
   --claude     Symlink Claude Code config from claude-skills/ into ~/.claude/
   --agents     Claude Code, Codex, OpenCode, Herdr (from mise), integrations, Fish completion
 
@@ -65,6 +69,7 @@ RUN_LANGS=false
 RUN_APPS=false
 RUN_GAMING=false
 RUN_DOTFILES=false
+RUN_DESKTOP=false
 RUN_CLAUDE=false
 RUN_AGENTS=false
 RUN_UPDATE=false
@@ -79,13 +84,14 @@ while [[ $# -gt 0 ]]; do
     arg="$1"; shift
     case "$arg" in
         --all)      RUN_BASE=true; RUN_MISE=true; RUN_LANGS=true; RUN_APPS=true
-                    RUN_GAMING=true; RUN_DOTFILES=true; RUN_CLAUDE=true; RUN_AGENTS=true ;;
+                    RUN_GAMING=true; RUN_DOTFILES=true; RUN_DESKTOP=true; RUN_CLAUDE=true; RUN_AGENTS=true ;;
         --base)     RUN_BASE=true ;;
         --mise)     RUN_MISE=true ;;
         --langs)    RUN_LANGS=true ;;
         --apps)     RUN_APPS=true ;;
         --gaming)   RUN_GAMING=true ;;
         --dotfiles) RUN_DOTFILES=true ;;
+        --desktop)  RUN_DESKTOP=true ;;
         --claude)   RUN_CLAUDE=true ;;
         --agents)   RUN_AGENTS=true ;;
         --update)   RUN_UPDATE=true ;;
@@ -206,6 +212,10 @@ if $RUN_DOTFILES; then
     chezmoi apply --source="$DOTFILES_SRC" --verbose
     log_success "Dotfiles applied"
     git config --global ghq.root "$HOME/workspace"
+fi
+
+if $RUN_DESKTOP; then
+    run_step "Desktop theme" bash "$SCRIPT_DIR/packages/desktop.sh"
 fi
 
 # ── Workspace repos ───────────────────────────────────────────────────────────

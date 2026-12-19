@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Gaming: Steam, Lutris, Heroic, Faugus, Wine/Proton
-# GPU auto-detected at runtime: NVIDIA discrete | Intel+NVIDIA Optimus | AMD+NVIDIA Optimus
+# GPU auto-detected at runtime: NVIDIA discrete (desktop, even with a CPU iGPU)
+#                                | Intel+NVIDIA Optimus | AMD+NVIDIA Optimus (laptops)
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -47,13 +48,26 @@ echo "$_GPU_LIST" | while IFS= read -r _line; do log_info "  $_line"; done
 if echo "$_GPU_LIST" | grep -qi 'nvidia';                    then HAS_NVIDIA=true;    fi
 if echo "$_GPU_LIST" | grep -qi 'intel';                     then HAS_INTEL_GPU=true; fi
 if echo "$_GPU_LIST" | grep -qiE '\bamd\b|\bati\b|\bradeon'; then HAS_AMD_GPU=true;   fi
-if $HAS_NVIDIA && { $HAS_INTEL_GPU || $HAS_AMD_GPU; }; then IS_OPTIMUS=true; fi
+# NVIDIA + an iGPU only means Optimus on a laptop. A desktop Ryzen 7000/9000
+# (or an Intel CPU with graphics) also shows its iGPU here even though the
+# monitor is on the NVIDIA card, so ask the firmware what kind of machine this
+# is. SMBIOS chassis types 8–10, 14, 30–32 are portable/notebook/laptop/
+# sub-notebook/tablet/convertible/detachable.
+IS_LAPTOP=false
+case "$(cat /sys/class/dmi/id/chassis_type 2>/dev/null || echo 0)" in
+    8|9|10|14|30|31|32) IS_LAPTOP=true ;;
+esac
+if [[ -d /sys/class/power_supply ]] && ls /sys/class/power_supply/BAT* &>/dev/null; then
+    IS_LAPTOP=true
+fi
+
+if $HAS_NVIDIA && $IS_LAPTOP && { $HAS_INTEL_GPU || $HAS_AMD_GPU; }; then IS_OPTIMUS=true; fi
 
 if $IS_OPTIMUS; then
     $HAS_INTEL_GPU && log_info "Config: Intel iGPU + NVIDIA Optimus" || true
     $HAS_AMD_GPU   && log_info "Config: AMD iGPU + NVIDIA Optimus"   || true
 elif $HAS_NVIDIA; then
-    log_info "Config: NVIDIA discrete GPU (no Optimus)"
+    log_info "Config: NVIDIA discrete GPU (desktop — no Optimus, iGPU left alone)"
 elif $HAS_AMD_GPU; then
     log_info "Config: AMD GPU only"
 fi
@@ -66,8 +80,13 @@ paru_install vulkan-icd-loader lib32-vulkan-icd-loader mesa lib32-mesa
 
 # NVIDIA: proprietary Vulkan (bundled in nvidia-utils) + prime-run offload tool
 if $HAS_NVIDIA; then
-    log_step "NVIDIA Vulkan libraries + nvidia-prime"
-    paru_install nvidia-prime lib32-nvidia-utils
+    log_step "NVIDIA Vulkan libraries"
+    paru_install lib32-nvidia-utils
+    # prime-run (render offload to the dGPU) only matters on Optimus laptops;
+    # on a desktop the monitor is already on the NVIDIA card.
+    if $IS_OPTIMUS; then
+        paru_install nvidia-prime
+    fi
     # Note: vulkan-nvidia / lib32-vulkan-nvidia are bundled inside
     # nvidia-utils / lib32-nvidia-utils — no separate package on CachyOS.
     log_success "NVIDIA Vulkan libraries installed"
@@ -199,6 +218,6 @@ if $IS_OPTIMUS; then
 fi
 log_info "  4. For Lutris: install runners via Lutris → Preferences → Runners"
 log_info "  5. MangoHud launch option for Steam: MANGOHUD=1 %command%"
-if $HAS_NVIDIA; then
+if $IS_OPTIMUS; then
     log_info "  6. Verify GPU: prime-run glxinfo | grep 'OpenGL renderer'"
 fi

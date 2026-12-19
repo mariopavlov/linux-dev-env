@@ -58,7 +58,24 @@ HERDR
     chmod +x "$shims/$tool"
 done
 MOCK_MISE
-chmod +x "$MOCK_BIN/curl" "$MOCK_BIN/mise"
+# pacman reports the packages listed in $PACMAN_INSTALLED; sudo records what it
+# was asked to run instead of touching the real system.
+export PACMAN_INSTALLED="$TEST_ROOT/pacman-installed"
+export SUDO_LOG="$TEST_ROOT/sudo.log"
+echo "openai-codex" > "$PACMAN_INSTALLED"
+cat > "$MOCK_BIN/pacman" <<'MOCK_PACMAN'
+#!/usr/bin/env bash
+[[ "${1:-}" == "-Q" ]] || { echo "unexpected pacman invocation: $*" >&2; exit 96; }
+grep -qx "${2:?}" "$PACMAN_INSTALLED"
+MOCK_PACMAN
+cat > "$MOCK_BIN/sudo" <<'MOCK_SUDO'
+#!/usr/bin/env bash
+echo "$*" >> "$SUDO_LOG"
+if [[ "${1:-}" == "pacman" && "${2:-}" == "-Rns" ]]; then
+    sed -i "/^${4:?}\$/d" "$PACMAN_INSTALLED"
+fi
+MOCK_SUDO
+chmod +x "$MOCK_BIN/curl" "$MOCK_BIN/mise" "$MOCK_BIN/pacman" "$MOCK_BIN/sudo"
 
 fail() {
     echo "FAIL: $*" >&2
@@ -90,6 +107,9 @@ done
 assert_file "$HOME/.codex/auth.json"
 assert_file "$HOME/.config/opencode/opencode.jsonc"
 assert_file "$HOME/.local/bin/unrelated-tool"
+
+grep -qx "pacman -Rns --noconfirm openai-codex" "$SUDO_LOG" || fail "expected the openai-codex package to be removed"
+[[ "$(grep -c . "$SUDO_LOG")" -eq 1 ]] || fail "expected only openai-codex removed, got: $(<"$SUDO_LOG")"
 
 grep -qx "install claude codex opencode herdr" "$MISE_LOG" || fail "expected mise install of the four agents"
 for command_name in claude codex opencode herdr; do

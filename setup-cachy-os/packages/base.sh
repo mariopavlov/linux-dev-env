@@ -26,8 +26,11 @@ assert_paru
 # ICU package installed on the system." without it.
 log_step "Installing core system packages via paru"
 
+# kitty is the terminal CachyOS's Hyprland/Noctalia setup launches (and themes);
+# Ghostty is the one the shared dotfiles configure. Both are installed.
 paru_install \
     fish \
+    kitty \
     ghostty \
     ghostty-shell-integration \
     alacritty \
@@ -44,6 +47,21 @@ paru_install \
     icu
 
 log_success "Core system packages installed"
+
+# ── 1Password + CLI ───────────────────────────────────────────────────────────
+# The desktop app and `op`, which `op run --env-file=~/.op-env -- bash
+# install.sh` needs. Both are AUR packages whose sources are signed with
+# 1Password's key, so makepkg needs it in the user's keyring first.
+log_step "1Password + CLI (op)"
+
+OP_SIGNING_KEY="3FEF9748469ADBE15DA7CA80AC2D62742012EA22"
+if ! gpg --list-keys "$OP_SIGNING_KEY" &>/dev/null; then
+    curl -sS https://downloads.1password.com/linux/keys/1password.asc | gpg --import
+    log_success "1Password signing key imported"
+fi
+
+paru_install 1password 1password-cli
+log_success "1Password and op installed — sign in to the app, then enable Settings → Developer → Integrate with 1Password CLI"
 
 # ── JetBrainsMono Nerd Font (from repo) ───────────────────────────────────────
 log_step "JetBrainsMono Nerd Font"

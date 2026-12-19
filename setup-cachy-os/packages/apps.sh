@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Desktop applications: Zed, VS Code, JetBrains Toolbox, Copilot CLI
+# Desktop applications: Zed, VS Code, JetBrains Toolbox, Claude Desktop, ChatGPT, Copilot CLI
 #
 # The other agent CLIs (Claude Code, Codex, OpenCode, Herdr) live in agents.sh.
 set -euo pipefail
@@ -51,6 +51,36 @@ else
     paru_install jetbrains-toolbox
     log_success "JetBrains Toolbox installed"
     log_info "Launch once to complete setup: jetbrains-toolbox"
+fi
+
+# ── Claude Desktop ────────────────────────────────────────────────────────────
+# Packaged in the [cachyos] repo, so it updates with paru -Syu.
+log_step "Claude Desktop"
+
+if pkg_installed claude-desktop; then
+    log_skip "Claude Desktop"
+else
+    paru_install claude-desktop
+    log_success "Claude Desktop installed"
+fi
+
+# ── ChatGPT desktop ───────────────────────────────────────────────────────────
+# Not in the Arch/CachyOS repos or the AUR. OpenAI's documented Arch install
+# (https://learn.chatgpt.com/codex/linux/linux-app) is a script that adds the
+# signed [openai-chatgpt] pacman repo — it checks the signing key's fingerprint
+# itself — and installs chatgpt-bin. From then on paru -Syu updates it.
+# The script does a full system upgrade and asks for confirmation.
+log_step "ChatGPT desktop"
+
+if pkg_installed chatgpt-bin; then
+    log_skip "ChatGPT desktop"
+else
+    CHATGPT_TMP="$(mktemp -d)"
+    curl --proto '=https' --tlsv1.2 -fL -o "$CHATGPT_TMP/install-arch.sh" \
+        https://persistent.oaistatic.com/codex-app-prod/linux/install-arch.sh
+    sudo bash "$CHATGPT_TMP/install-arch.sh"
+    rm -rf "$CHATGPT_TMP"
+    log_success "ChatGPT desktop installed (opt out: remove /etc/pacman.d/openai-chatgpt.conf and its Include line)"
 fi
 
 # ── GitHub Copilot CLI ────────────────────────────────────────────────────────

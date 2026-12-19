@@ -54,6 +54,28 @@ else
     log_info "None found"
 fi
 
+# ── System-package copies ─────────────────────────────────────────────────────
+# CachyOS and Arch package some of the agents too (openai-codex is in extra).
+# A second copy in /usr/bin drifts from the mise version and answers whenever
+# the mise shims are not first on PATH, so the mise copy is the only one kept.
+# Only the program goes; settings in ~/.codex, ~/.claude and so on stay.
+SYSTEM_AGENT_PACKAGES=(openai-codex claude-code opencode)
+
+log_step "System-package agent installs"
+removed_system=false
+for package_name in "${SYSTEM_AGENT_PACKAGES[@]}"; do
+    if pkg_installed "$package_name"; then
+        sudo pacman -Rns --noconfirm "$package_name"
+        log_info "Removed package $package_name (mise provides it)"
+        removed_system=true
+    fi
+done
+if $removed_system; then
+    log_success "System-package agent copies removed"
+else
+    log_info "None found"
+fi
+
 # ── Agent CLIs ────────────────────────────────────────────────────────────────
 # Installs the versions config.toml asks for; a no-op once --mise has run.
 log_step "Agent CLIs (mise)"

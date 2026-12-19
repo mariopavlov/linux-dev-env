@@ -10,7 +10,8 @@ Modular, idempotent post-install scripts for **CachyOS Linux** on Lenovo Legion 
 ## Prerequisites
 
 - CachyOS freshly installed with `paru` available (CachyOS default)
-- 1Password CLI (`op`) installed if using secret injection (recommended)
+- 1Password CLI (`op`) for secret injection (recommended). `--base` installs it, so on a fresh
+  machine run `bash install.sh --base` once, sign in, then use `op run` for the rest
 - Internet connection
 
 ---
@@ -114,10 +115,12 @@ tool; only cargo needs its own, because rustup stays outside mise.
 | Tool | Source | Notes |
 |------|--------|-------|
 | fish | `paru` | Shell (set as login shell) |
-| ghostty + ghostty-shell-integration | `paru extra/ghostty` | Primary terminal |
+| kitty | `paru` | Hyprland's default terminal (CachyOS's Hyprland setup launches it and Noctalia themes it) |
+| ghostty + ghostty-shell-integration | `paru extra/ghostty` | Terminal configured by the shared dotfiles |
 | alacritty | `paru` | Backup terminal |
 | docker + docker-compose | `paru` | Containers (user added to the `docker` group) |
 | git / curl / wget / gawk / zip / unzip / htop / btop | `paru` | System utilities with no version pressure |
+| 1password + 1password-cli | `paru` (AUR) | Desktop app and `op`; imports 1Password's signing key first |
 | JetBrains Mono Nerd Font | repo `fonts/` | Copied to `~/.local/share/fonts` |
 | Fisher + fzf.fish / bass / sponge | Fisher | Fish plugins. `nvm.fish` is gone — Node is mise's now |
 
@@ -159,6 +162,8 @@ PATH invites confusing breakage. Use mise's python plus uv instead.
 | VS Code | `paru` | `visual-studio-code-bin` |
 | VS Code Insiders | `paru` | `visual-studio-code-insiders-bin` |
 | JetBrains Toolbox | `paru` | `jetbrains-toolbox` |
+| Claude Desktop | `paru` | `claude-desktop`, from the `[cachyos]` repo |
+| ChatGPT desktop | OpenAI's `install-arch.sh` | Adds the signed `[openai-chatgpt]` pacman repo, installs `chatgpt-bin`; `paru -Syu` updates it after that |
 | GitHub Copilot CLI | `npm` (mise's Node) | `@github/copilot` — runs as `copilot`, installed **without** sudo |
 
 Codex moved out of this file — it is installed by `--agents` from mise, alongside Claude Code,
@@ -173,10 +178,20 @@ OpenCode and Herdr.
 | Heroic | Epic / GOG / Amazon launcher |
 | wine-staging + winetricks | Windows compatibility |
 | lib32-nvidia-utils | RTX 5090 32-bit libs for Steam |
+| nvidia-prime | Optimus laptops only (`prime-run`). A desktop with a CPU iGPU (e.g. Ryzen 9000 + RTX 5090) is detected from the chassis type and treated as plain NVIDIA |
 | vulkan-nvidia / lib32 | Vulkan for DXVK / VKD3D |
 | ProtonUp-Qt | Install Proton-GE versions |
 | Gamemode | Performance governor |
 | MangoHud | FPS/GPU overlay (use `MANGOHUD=1 %command%`) |
+
+### `--desktop` (packages/desktop.sh)
+
+Hyprland + Noctalia only (skipped elsewhere). Noctalia is the desktop shell of CachyOS's Hyprland
+edition: bar, launcher, notifications, lock screen, and the system-wide colour scheme. This step sets
+it to the built-in **Catppuccin** scheme in dark mode (Mocha), which Noctalia pushes to Hyprland, GTK,
+Qt/KDE, kitty, Alacritty and btop. Neovim, Ghostty, Herdr and Alacritty's own config are set to
+Catppuccin Mocha in the shared dotfiles, so every machine matches. It needs a running Noctalia, so run
+it from inside the Hyprland session.
 
 ### `--update`
 
@@ -217,7 +232,8 @@ the integrations and completion file.
 The agents' own updaters are off (`DISABLE_AUTOUPDATER` in `config.fish`, `"update": "disable"` in
 `opencode.jsonc`), so a second copy never appears outside mise. The step also removes binaries left by
 the old native installers (`~/.local/bin/{claude,codex,herdr}`, `~/.local/share/claude`,
-`~/.codex/packages/standalone`, `~/.opencode`); settings, sign-ins and sessions stay.
+`~/.codex/packages/standalone`, `~/.opencode`) and uninstalls system-package copies (`openai-codex`,
+`claude-code`, `opencode`); settings, sign-ins and sessions stay.
 
 ---
 
@@ -268,6 +284,7 @@ setup-cachy-os/
 │   ├── languages.sh        # C/C++, Rust (rustup), SDKMan, pynvim
 │   ├── apps.sh             # Zed, VS Code, JetBrains Toolbox, Copilot CLI
 │   ├── gaming.sh           # Steam, Lutris, Heroic, Wine/Proton
+│   ├── desktop.sh          # Hyprland/Noctalia: Catppuccin Mocha theme
 │   ├── claude.sh           # Claude Code config symlinks
 │   └── agents.sh           # AI agents, Herdr, integrations, Fish completion
 └── tests/
