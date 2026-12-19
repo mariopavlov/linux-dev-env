@@ -5,10 +5,14 @@
 # cachyos-hypr-noctalia) plus:
 #   * the AI Usage bar widget (felipeartur/ai-usagebar, enabled by
 #     setup-cachy-os --desktop): Claude, Codex and Antigravity plan usage.
+#   * [idle]: monitors turn off one minute after the screen is locked.
+#   * [accessibility] font_scale = 1.10: one step bigger text.
 # Changes made in Noctalia's Settings window are kept in
 # ~/.local/state/noctalia/settings.toml, not here.
 
 [accessibility]
+# One step bigger text in the bar, panels and launcher (default 1.0).
+font_scale = 1.10
 ui_scale = 1.20
 
 [bar.default]
@@ -156,3 +160,12 @@ capsule_fill = "on_primary"
 inactive_pill_size = 1.0
 pill_scale = 0.80
 show_labels = false
+
+# Monitors off one minute after locking (SUPER + L or the power menu), back on at
+# the first key or mouse move. timeout = 0 keeps this from firing while unlocked;
+# CachyOS's default leaves every idle behavior off, so a locked screen stayed lit.
+[idle.behavior.screen-off]
+action = "screen_off"
+enabled = true
+timeout = 0.0
+locked_timeout = 60.0

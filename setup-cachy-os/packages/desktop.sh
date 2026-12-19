@@ -89,6 +89,21 @@ fi
 noctalia msg theme-mode-set dark >/dev/null
 log_success "Noctalia theme mode: dark (Catppuccin Mocha)"
 
+# ── Text size ─────────────────────────────────────────────────────────────────
+# One step bigger text at 100 % monitor scale. GTK apps (Firefox, GNOME apps)
+# read it from GNOME's settings; the rest is in the dotfiles: Qt apps in
+# qt6ct.conf (12 pt), Noctalia in config.toml (font_scale 1.10), kitty
+# (font_size 12).
+TEXT_SCALING="1.1"
+
+log_step "Text size"
+if is_installed gsettings; then
+    gsettings set org.gnome.desktop.interface text-scaling-factor "$TEXT_SCALING"
+    log_success "GTK text scaling: $TEXT_SCALING"
+else
+    log_skip "GTK text scaling (no gsettings)"
+fi
+
 # ── Noctalia plugins ──────────────────────────────────────────────────────────
 # From Noctalia's community plugin source; config/keybinds.lua binds their
 # panels to the same keys as Omarchy (SUPER + K, SUPER + CTRL + X).

@@ -159,6 +159,7 @@ PATH invites confusing breakage. Use mise's python plus uv instead.
 | App | Source | Notes |
 |-----|--------|-------|
 | Zed | `paru` | `zed` |
+| Zeal | `paru` | `zeal` — offline docs browser, Dash's docsets; add them in Tools → Docsets |
 | VS Code | `paru` | `visual-studio-code-bin` |
 | VS Code Insiders | `paru` | `visual-studio-code-insiders-bin` |
 | JetBrains Toolbox | `paru` | `jetbrains-toolbox` |
@@ -208,12 +209,17 @@ see it. It also adds two persistent workspaces (five in all). Changed from Cachy
 | `Super + scroll` | Step through workspaces |
 | `Super + Alt + Tab` | Noctalia window switcher (CachyOS had it on `Super + Tab`) |
 
+**Text size.** Text is one step bigger at 100 % monitor scale: GTK apps through
+`text-scaling-factor` 1.1 (set by this step), Qt apps through `qt6ct.conf` (12 pt), Noctalia through
+`font_scale = 1.10` and kitty through `font_size 12`, all three in the dotfiles.
+
 **Plugins.** Two Noctalia community plugins are enabled, and `keybinds.lua` binds them to the
 same keys as Omarchy:
 
 | Keys | Plugin | Shows |
 |------|--------|-------|
 | `Super + K` | `kenn/keybind-cheatsheet` | Searchable list of the live Hyprland keybindings |
+| `Super + Shift + K` | `app-keys` (dotfiles script) | **Shortcuts** of Neovim, lazygit, k9s, Herdr or kitty, read from each app's config (k9s: its documented defaults). **Commands** of az, aws, terraform, kubectl, helm, gh, docker, mise and the other CLIs: browse subcommands level by level, open the full help in a terminal, or copy a `tldr` example |
 | `Super + Ctrl + X` | `felipeartur/ai-usagebar` | Plan usage and reset times for Claude, Codex, Copilot, … |
 
 The usage plugin runs the `ai-usagebar` CLI (installed by `--apps`), which reads the sign-ins the

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Desktop applications: Zed, VS Code, JetBrains Toolbox, Claude Desktop, ChatGPT, Copilot CLI, Antigravity CLI, ai-usagebar
+# Desktop applications: Zed, Zeal, VS Code, JetBrains Toolbox, Claude Desktop, ChatGPT, Copilot CLI, Antigravity CLI, ai-usagebar
 #
 # The other agent CLIs (Claude Code, Codex, OpenCode, Herdr) live in agents.sh.
 set -euo pipefail
@@ -18,6 +18,18 @@ if is_installed zed; then
 else
     paru_install zed
     log_success "Zed installed"
+fi
+
+# ── Zeal ──────────────────────────────────────────────────────────────────────
+# Offline documentation browser, the Linux counterpart of Dash on macOS: it
+# reads the same docsets. Download docsets in Zeal under Tools → Docsets.
+log_step "Zeal"
+
+if pkg_installed zeal; then
+    log_skip "Zeal ($(pacman -Q zeal | awk '{print $2}'))"
+else
+    paru_install zeal
+    log_success "Zeal installed — add docsets in Tools → Docsets"
 fi
 
 # ── VS Code ───────────────────────────────────────────────────────────────────
