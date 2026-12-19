@@ -90,6 +90,9 @@ lazygit  = "latest"
 ripgrep  = "latest"
 starship = "latest"
 zoxide   = "latest"
+# tldr: short, example-first pages for CLI tools (`tldr terraform`). Also feeds
+# the examples in app-keys (SUPER + SHIFT + K → a CLI tool → Examples).
+tealdeer = "latest"
 
 # Security and Terraform checks the Keystone QAs run: secrets in the repo,
 # Terraform lint, and IaC/image/dependency scanning with SBOMs.
@@ -107,3 +110,18 @@ shellcheck = "latest"
 kubectl     = "1.34.13"
 kubebuilder = "latest"
 helm        = "latest"
+# Context and namespace switching, multi-pod logs, and the Azure AD login
+# plugin kubectl needs for AKS clusters (az aks get-credentials sets it up).
+kubectx     = "latest"
+kubens      = "latest"
+stern       = "latest"
+kubelogin   = "latest"
+
+# ── Cloud CLIs and infrastructure as code ─────────────────────────────────────
+# aws and terraform are single release binaries; az is the Python package,
+# installed into its own environment by mise's pypi backend (uv).
+#
+#   Provides: aws, az, terraform
+aws-cli   = "latest"
+azure-cli = "latest"
+terraform = "latest"
