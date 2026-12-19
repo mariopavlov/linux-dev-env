@@ -61,6 +61,7 @@ bind("CONTROL + SHIFT + Escape", hl.dsp.exec_cmd(launchPrefix .. TERMINAL .. " -
 -- 2. System
 bind("SUPER + Space",            hl.dsp.exec_cmd(noctCall .. "panel-toggle launcher"),      { desc = "App launcher" })
 bind("SUPER + K",                hl.dsp.exec_cmd(noctCall .. "panel-toggle kenn/keybind-cheatsheet:cheatsheet"), { desc = "Keybinding cheatsheet" })
+bind("SUPER + SHIFT + K",        hl.dsp.exec_cmd(os.getenv("HOME") .. "/.local/bin/app-keys"), { desc = "App shortcuts and CLI commands" })
 bind("SUPER + CTRL + X",         hl.dsp.exec_cmd(noctCall .. "panel-toggle felipeartur/ai-usagebar:panel"),      { desc = "AI agent usage" })
 bind("SUPER + X",                hl.dsp.exec_cmd(noctCall .. "panel-toggle control-center"), { desc = "Control center" })
 bind("SUPER + A",                hl.dsp.exec_cmd(noctCall .. "panel-toggle control-center notifications"), { desc = "Notifications" })

@@ -1,0 +1,436 @@
+#!/usr/bin/env bash
+# app-keys — shortcuts and CLI commands, searchable (SUPER + SHIFT + K)
+#
+# Managed by Chezmoi.  Source: dotfiles/dot_local/bin/executable_app-keys
+# Asks which application or CLI tool, then lists it in Noctalia's launcher,
+# where typing filters. Everything is read from the tools themselves, so it
+# follows config and version changes.
+#
+# Shortcuts
+#   Neovim    every described mapping (LazyVim's included), by leader group;
+#             cached until anything in ~/.config/nvim changes
+#   lazygit   `lazygit --config` keybindings, by panel
+#   k9s       its documented default keys (k9s cannot print them)
+#   Herdr     `herdr --default-config` defaults, overridden by ~/.config/herdr
+#   kitty     kitty's resolved keymap (defaults plus kitty.conf)
+#   Hyprland  opens the SUPER + K cheatsheet
+# Commands (az, aws, terraform, kubectl, helm, gh, docker, mise, …)
+#   subcommands level by level, the full help in a kitty window, and tldr
+#   examples (Enter copies one to the clipboard)
+#
+#   app-keys              ask
+#   app-keys neovim       go straight to one; a CLI tool by its name: app-keys az
+#   app-keys --print X    print the list instead of showing it
+set -euo pipefail
+
+export PATH="$HOME/.local/share/mise/shims:$HOME/.local/bin:$PATH"
+CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/app-keys"
+NVIM_CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}/nvim"
+HERDR_CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}/herdr/config.toml"
+KITTY_CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}/kitty/kitty.conf"
+
+print_only=false
+if [[ "${1:-}" == "--print" ]]; then print_only=true; shift; fi
+app="${1:-}"
+
+# ── Neovim ────────────────────────────────────────────────────────────────────
+# Runs Neovim headless with the real config, fires LazyVim's VeryLazy event,
+# gives plugins a moment, and
+# writes "group<TAB>keys<TAB>description" for every described mapping. Cached
+# until anything under ~/.config/nvim changes (lazy-lock.json included).
+NVIM_DUMP_LUA='
+local out_path = os.getenv("APP_KEYS_OUT")
+-- LazyVim sets its own keymaps (keymaps.lua, Space g g for lazygit, …) on the
+-- VeryLazy event, which only fires once a UI attaches: fire it by hand.
+vim.defer_fn(function() vim.api.nvim_exec_autocmds("User", { pattern = "VeryLazy" }) end, 300)
+vim.defer_fn(function()
+  local groups = { b = "Buffers", c = "Code", d = "Debug", f = "Files / find", g = "Git",
+    q = "Quit / session", s = "Search", u = "Toggles (UI)", w = "Windows",
+    x = "Diagnostics / quickfix", ["<Tab>"] = "Tabs", a = "AI", t = "Test", n = "Notifications" }
+  local leader = vim.g.mapleader or "\\"
+  -- "<leader>gs" -> "Space g s"; "<C-w>v" -> "<C-w> v"
+  local function spaced(keys)
+    local parts = {}
+    local i = 1
+    while i <= #keys do
+      local special = keys:match("^<[^>]+>", i)
+      if special then table.insert(parts, special); i = i + #special
+      else table.insert(parts, keys:sub(i, i)); i = i + 1 end
+    end
+    return table.concat(parts, " ")
+  end
+  local out, seen = {}, {}
+  for _, mode in ipairs({ "n", "x" }) do
+    for _, map in ipairs(vim.api.nvim_get_keymap(mode)) do
+      local lhs, desc = map.lhs, map.desc
+      if desc and desc ~= "" and not lhs:match("^<Plug>") and not lhs:match("^<SNR>") then
+        local group, keys = "Editing", spaced(lhs)
+        if lhs:sub(1, #leader) == leader and #lhs > #leader then
+          local rest = lhs:sub(#leader + 1)
+          local first = rest:match("^<Tab>") or rest:sub(1, 1)
+          group = groups[first] and ("Leader: " .. groups[first]) or "Leader"
+          keys = "Space " .. spaced(rest)
+        elseif lhs:match("^[%[%]]") then group = "Jump [ / ]"
+        elseif lhs:match("^g") then group = "g-commands"
+        elseif lhs:match("^<[CMA]%-") then group = "Ctrl / Alt" end
+        if mode == "x" then keys = keys .. " (visual)" end
+        local id = group .. keys .. desc
+        if not seen[id] then
+          seen[id] = true
+          table.insert(out, group .. "\t" .. keys .. "\t" .. desc)
+        end
+      end
+    end
+  end
+  table.sort(out)
+  vim.fn.writefile(out, out_path)
+  vim.cmd("qa!")
+end, 1500)
+'
+
+neovim_keys() {
+    mkdir -p "$CACHE_DIR"
+    local cache="$CACHE_DIR/neovim.tsv"
+    if [[ -s "$cache" ]] && [[ -z "$(find "$NVIM_CONFIG" -newer "$cache" -print -quit 2>/dev/null)" ]]; then
+        cat "$cache"; return
+    fi
+    printf '%s' "$NVIM_DUMP_LUA" > "$CACHE_DIR/dump.lua"
+    (cd /tmp && APP_KEYS_OUT="$cache" timeout 60 nvim --headless "+luafile $CACHE_DIR/dump.lua" >/dev/null 2>&1) || true
+    cat "$cache" 2>/dev/null
+}
+
+# ── Herdr ─────────────────────────────────────────────────────────────────────
+# Herdr has no command that prints resolved keys: its default config lists every
+# action as a commented `# action = "binding"` line under [keys], and the user's
+# [keys] table overrides those. `prefix+x` is shown as "<prefix> x".
+herdr_keys() {
+    local user="$HERDR_CONFIG"
+    [[ -f "$user" ]] || user=/dev/null
+    herdr --default-config | awk -v user="$user" '
+        function keys_section(file, commented,   line, inside, name, value) {
+            inside = 0
+            while ((getline line < file) > 0) {
+                if (line ~ /^\[/) { inside = (line ~ /^\[keys\]/); continue }
+                if (!inside) continue
+                if (commented) { if (line !~ /^#[ \t]*[a-z_]+[ \t]*=/) continue; sub(/^#[ \t]*/, "", line) }
+                else if (line !~ /^[a-z_]+[ \t]*=/) continue
+                name = line; sub(/[ \t]*=.*/, "", name)
+                value = line; sub(/^[^=]*=[ \t]*/, "", value); sub(/[ \t]+#.*$/, "", value)
+                if (value !~ /^["\[]/) continue
+                gsub(/[\[\]"]/, "", value); gsub(/,[ \t]*/, "  or  ", value)
+                if (!(name in order)) order[name] = ++count
+                keys[name] = value
+            }
+            close(file)
+        }
+        BEGIN {
+            keys_section("/dev/stdin", 1)
+            keys_section(user, 0)
+            prefix = keys["prefix"]
+            for (name in keys) {
+                if (name == "prefix") continue
+                value = keys[name]
+                if (value == "") continue
+                gsub(/prefix\+/, prefix " ▸ ", value)
+                label = name; gsub(/_/, " ", label); label = toupper(substr(label, 1, 1)) substr(label, 2)
+                group = name ~ /^navigate/ ? "Navigate mode" : \
+                        name ~ /worktree/  ? "Worktrees" : \
+                        name ~ /workspace/ ? "Workspaces" : \
+                        name ~ /tab/       ? "Tabs" : \
+                        name ~ /pane|split|zoom|resize/ ? "Panes" : \
+                        name ~ /agent/     ? "Agents" : "General"
+                printf "%04d\t%s\t%s\t%s\n", order[name], group, value, label
+            }
+            printf "0000\tGeneral\t%s\t%s\n", prefix, "Prefix (press first, then the key)"
+        }' | sort -t$'\t' -k2,2 -k1,1n | cut -f2-
+}
+
+# ── kitty ─────────────────────────────────────────────────────────────────────
+kitty_keys() {
+    # kitty runs this with exec(), where a comprehension cannot see the
+    # script's own variables, so everything lives inside main().
+    kitty +runpy '
+def main():
+    import sys
+    from kitty.config import load_config
+    from kitty.types import human_repr_of_single_key
+    opts = load_config(sys.argv[-1])
+    groups = [("Windows / tabs", ("window", "tab", "layout")), ("Scrolling", ("scroll",)),
+              ("Clipboard", ("clipboard", "selection", "paste", "copy")), ("Font size", ("font_size",))]
+    rows = []
+    for key, defs in opts.keyboard_modes[""].keymap.items():
+        action = defs[-1].definition
+        if not action or action == "no_op":
+            continue
+        group = "Other"
+        for name, words in groups:
+            if any(word in action for word in words):
+                group = name
+                break
+        rows.append((group, human_repr_of_single_key(key, opts.kitty_mod), action.replace("_", " ")))
+    for row in sorted(rows):
+        print("\t".join(row))
+main()
+' "$KITTY_CONFIG" 2>/dev/null | sed 's/kitty_mod/ctrl+shift/g'
+}
+
+# ── lazygit ───────────────────────────────────────────────────────────────────
+# `lazygit --config` prints the full default config; its keybinding: block is
+# "section: { action: key }". Action names are camelCase: "pushFiles" → "Push files".
+lazygit_keys() {
+    lazygit --config 2>/dev/null | gawk '
+        /^keybinding:/ { inside = 1; next }
+        inside && /^[^ ]/ { inside = 0 }
+        !inside { next }
+        /^    [A-Za-z]+:[ \t]*$/ { section = $1; sub(/:$/, "", section); next }
+        /^        [A-Za-z0-9-]+:/ {
+            name = $1; sub(/:$/, "", name)
+            key = $0; sub(/^[^:]*:[ \t]*/, "", key); gsub(/^'"'"'|'"'"'$/, "", key); gsub(/^"|"$/, "", key)
+            if (key == "" || key == "<disabled>") next
+            alt = (name ~ /-alt[0-9]*$/); sub(/-alt[0-9]*$/, "", name)
+            label = gensub(/([a-z0-9])([A-Z])/, "\\1 \\2", "g", name); label = tolower(label)
+            label = toupper(substr(label, 1, 1)) substr(label, 2) (alt ? " (alternative key)" : "")
+            key = gensub(/<ctrl\+([^>]+)>/, "Ctrl+\\1", "g", key)
+            key = gensub(/<shift\+([^>]+)>/, "Shift+\\1", "g", key)
+            key = gensub(/<alt\+([^>]+)>/, "Alt+\\1", "g", key)
+            key = gensub(/<([a-z0-9-]+)>/, "\\1", "g", key)
+            group = toupper(substr(section, 1, 1)) substr(section, 2)
+            group = gensub(/([a-z])([A-Z])/, "\\1 \\2", "g", group)
+            printf "%s\t%s\t%s\n", group, key, label
+        }'
+}
+
+# ── k9s ───────────────────────────────────────────────────────────────────────
+# k9s has no command that prints its keys, so these are its documented defaults
+# (k9scli.io). In k9s, `?` shows the keys of the current view, plugins and
+# hotkeys included.
+k9s_keys() {
+    cat <<'K9S'
+General	?	Help for the current view
+General	:	Command mode (:pods, :deploy, :svc, :ns, …)
+General	/	Filter the list
+General	Esc	Back / clear the filter
+General	Ctrl+a	List every resource type
+General	:q	Quit
+General	Ctrl+c	Quit
+Navigation	Enter	Open the selected item
+Navigation	-	Previous view
+Navigation	[	History back
+Navigation	]	History forward
+Navigation	0	All namespaces
+Navigation	1  …  9	Favourite namespaces
+Resources	d	Describe
+Resources	y	YAML
+Resources	e	Edit
+Resources	l	Logs
+Resources	p	Logs of the previous container
+Resources	s	Shell into the container
+Resources	a	Attach
+Resources	Shift+f	Port-forward
+Resources	Ctrl+d	Delete
+Resources	Ctrl+k	Kill
+Resources	Space	Mark the item
+Resources	Ctrl+Space	Mark a range
+Resources	Ctrl+\	Clear marks
+View	Ctrl+w	Wide columns
+View	Ctrl+z	Only pods with errors
+View	Ctrl+s	Save the view to a file
+Sorting	Shift+c	Sort by CPU
+Sorting	Shift+m	Sort by memory
+Sorting	Shift+n	Sort by name
+Sorting	Shift+a	Sort by age
+Logs	0	Follow the tail
+Logs	w	Wrap lines
+Logs	t	Timestamps
+Logs	f	Full screen
+Logs	s	Auto-scroll on / off
+Logs	c	Copy to the clipboard
+K9S
+}
+
+# ── Display ───────────────────────────────────────────────────────────────────
+# Noctalia's launcher splits a line at its tab into a title and a smaller
+# description below it: the action is the title, its keys and group the
+# description. Typing filters on both. Keys are shown as "Space  g  g".
+show() {
+    local title="$1"
+    local rows
+    rows="$(gawk -F'\t' '
+        { keys = $2
+          # Vim notation: <C-s> -> Ctrl+s, <M-j>/<A-j> -> Alt+j, <CR> -> Enter
+          keys = gensub(/<C-([^>]+)>/, "Ctrl+\\1", "g", keys)
+          keys = gensub(/<[MA]-([^>]+)>/, "Alt+\\1", "g", keys)
+          keys = gensub(/<S-([^>]+)>/, "Shift+\\1", "g", keys)
+          gsub(/<CR>/, "Enter", keys); gsub(/<Esc>/, "Esc", keys); gsub(/<Tab>/, "Tab", keys)
+          gsub(/<BS>/, "Backspace", keys); gsub(/<Space>/, "Space", keys)
+          gsub(/ctrl/, "Ctrl", keys); gsub(/shift/, "Shift", keys); gsub(/alt/, "Alt", keys)
+          gsub(/super/, "Super", keys); gsub(/enter/, "Enter", keys); gsub(/esc/, "Esc", keys)
+          gsub(/ /, "  ", keys)
+          desc = $3; desc = toupper(substr(desc, 1, 1)) substr(desc, 2)
+          printf "%s\t%s     ·     %s\n", desc, keys, $1 }')"
+    if [[ -z "$rows" ]]; then
+        rows="No shortcuts found for $title"
+    fi
+    if $print_only; then
+        printf '%s\n' "$rows"
+    else
+        printf '%s\n' "$rows" | noctalia dmenu --prompt "Search $title shortcuts…" >/dev/null || true
+    fi
+}
+
+# ── CLI tools ─────────────────────────────────────────────────────────────────
+# Browse a tool's commands level by level, read from the tool itself:
+#   * Cobra-based tools (kubectl, helm, gh, …) list subcommands with
+#     descriptions through their completion command: `tool __complete … ""`.
+#   * aws lists services, then their commands, in `aws … help`.
+#   * Everything else (az, terraform, mise, …): the command sections of --help.
+# Each level also offers the full help in a terminal and, at the top, the tool's
+# tldr examples; picking an example copies it to the clipboard.
+CLI_TOOLS=(
+    "az|Azure"
+    "aws|AWS"
+    "terraform|Infrastructure as code"
+    "kubectl|Kubernetes"
+    "helm|Kubernetes packages"
+    "k9s|Kubernetes terminal UI (CLI flags)"
+    "kubectx|Switch kubectl context"
+    "kubens|Switch Kubernetes namespace"
+    "kind|Local Kubernetes clusters"
+    "stern|Logs from many pods"
+    "kubelogin|Azure AD login for kubectl"
+    "kubebuilder|Kubernetes operators"
+    "docker|Containers"
+    "gh|GitHub"
+    "glab|GitLab"
+    "mise|Tool versions"
+    "chezmoi|Dotfiles"
+)
+COBRA_TOOLS=" kubectl helm k9s kind stern kubelogin kubebuilder docker gh glab chezmoi "
+BACK="↩  Back"
+FULL_HELP="📖  Full help"
+EXAMPLES="💡  Examples"
+
+strip_ansi() { sed -e 's/\x1b\[[0-9;]*[A-Za-z]//g' -e 's/.\x08//g'; }
+
+# "name<TAB>description" for each subcommand of: tool path...
+cli_children() {
+    local tool="$1"; shift
+    if [[ "$COBRA_TOOLS" == *" $tool "* ]]; then
+        timeout 8 "$tool" __complete "$@" "" 2>/dev/null \
+            | awk -F'\t' '!/^:/ && NF >= 2 && $1 !~ /^-/ && $2 != ""'
+    elif [[ "$tool" == aws ]]; then
+        (( $# <= 1 )) || return 0
+        timeout 15 aws "$@" help 2>/dev/null | strip_ansi | col -bx \
+            | awk -v what="$([[ $# == 0 ]] && echo service || echo command)" '
+                /AVAILABLE (SERVICES|COMMANDS)/ { inside = 1; next }
+                inside && /^[A-Z]/ { inside = 0 }
+                inside && $1 == "*" && $2 != "help" { printf "%s\tAWS %s\n", $2, what }'
+    else
+        local flag="--help"; [[ "$tool" == terraform ]] && flag="-help"
+        timeout 15 "$tool" "$@" "$flag" 2>/dev/null | strip_ansi | gawk '
+            /^([A-Za-z][A-Za-z ]* )?([Cc]ommands|Subcommands|Subgroups)[^:]*:[ \t]*$/ { inside = 1; next }
+            function flush() { if (name != "") printf "%s\t%s\n", name, desc; name = "" }
+            inside && /^[^ \t]/ && !/^[ \t]*$/ { inside = 0; flush() }
+            inside && /^[ \t]*$/ { flush(); next }
+            inside && match($0, /^[ \t]+([a-z][a-z0-9._-]*)[ \t]*(\[[^]]*\])?[ \t]*(:[ \t]+|[ \t][ \t]+)(.+)$/, m) {
+                flush(); name = m[1]; desc = (m[2] != "" ? m[2] " " : "") m[4]; next
+            }
+            # A description wrapped onto the next, deeper-indented line.
+            inside && name != "" && /^[ \t]{8,}[^ \t]/ { line = $0; sub(/^[ \t]+/, "", line); desc = desc " " line; next }
+            END { flush() }'
+    fi
+}
+
+open_help() {
+    local tool="$1"; shift
+    local cmd
+    case "$tool" in
+        aws)       cmd="aws $* help" ;;
+        terraform) cmd="terraform $* -help" ;;
+        *)         cmd="$tool $* --help" ;;
+    esac
+    cmd="${cmd//  / }"
+    kitty --class app-keys-help --title "$cmd" sh -c "$cmd 2>&1 | less -R" >/dev/null 2>&1 &
+    disown
+}
+
+# tldr examples: "command<TAB>what it does"; picking one copies the command.
+cli_examples() {
+    local tool="$1" page
+    page="$(tldr --raw "$tool" 2>/dev/null)" || { tldr --update >/dev/null 2>&1; page="$(tldr --raw "$tool" 2>/dev/null)"; } || return 0
+    local rows
+    rows="$(gawk '
+        /^- / { desc = substr($0, 3); sub(/:$/, "", desc); next }
+        /^`.*`$/ { cmd = substr($0, 2, length($0) - 2); gsub(/\{\{|\}\}/, "", cmd); printf "%s\t%s\n", cmd, desc }
+    ' <<<"$page")"
+    [[ -n "$rows" ]] || return 0
+    if $print_only; then printf '%s\n' "$rows"; return; fi
+    local pick
+    pick="$(printf '%s\n' "$rows" | noctalia dmenu --prompt "$tool examples (Enter copies)")" || return 0
+    pick="${pick%%$'\t'*}"
+    printf '%s' "$pick" | wl-copy
+    notify-send -a "Shortcuts" "Copied" "$pick" 2>/dev/null || true
+}
+
+cli_menu() {
+    local tool="$1"
+    local -a path=()
+    if $print_only; then cli_children "$tool"; return; fi
+    while true; do
+        local rows="" children pick name
+        (( ${#path[@]} )) && rows+="$BACK"$'\t'"Up to: $tool ${path[*]:0:${#path[@]}-1}"$'\n'
+        rows+="$FULL_HELP"$'\t'"$tool ${path[*]} — every option, in a terminal"$'\n'
+        (( ${#path[@]} )) || { tldr --raw "$tool" >/dev/null 2>&1 && rows+="$EXAMPLES"$'\t'"Common uses of $tool, from tldr; Enter copies one"$'\n'; }
+        children="$(cli_children "$tool" "${path[@]}")"
+        if [[ -z "$children" && ${#path[@]} -gt 0 ]]; then
+            # A leaf command: show its help and step back up.
+            open_help "$tool" "${path[@]}"
+            unset 'path[${#path[@]}-1]'
+            continue
+        fi
+        pick="$(printf '%s%s\n' "$rows" "$children" | noctalia dmenu --prompt "$tool ${path[*]} …")" || return 0
+        name="${pick%%$'\t'*}"
+        case "$name" in
+            "$BACK")      unset 'path[${#path[@]}-1]' ;;
+            "$FULL_HELP") open_help "$tool" "${path[@]}"; return 0 ;;
+            "$EXAMPLES")  cli_examples "$tool"; return 0 ;;
+            "")           return 0 ;;
+            *)            path+=("$name") ;;
+        esac
+    done
+}
+
+# ── Menu ──────────────────────────────────────────────────────────────────────
+if [[ -z "$app" ]]; then
+    menu="$(printf '%s\t%s\n' \
+        Neovim   "Shortcuts · editor: leader groups, jumps, g-commands" \
+        lazygit  "Shortcuts · git UI, per panel" \
+        k9s      "Shortcuts · Kubernetes UI" \
+        Herdr    "Shortcuts · workspaces, tabs and panes (prefix Ctrl+B)" \
+        kitty    "Shortcuts · terminal: clipboard, windows, scrolling" \
+        Hyprland "Shortcuts · desktop: opens the Super + K cheatsheet")"
+    for entry in "${CLI_TOOLS[@]}"; do
+        tool="${entry%%|*}"
+        command -v "$tool" >/dev/null 2>&1 || continue
+        menu+=$'\n'"$tool cli"$'\t'"Commands · ${entry#*|}: commands, examples, help"
+    done
+    app="$(printf '%s\n' "$menu" | noctalia dmenu --prompt "Shortcuts or commands for…")" || exit 0
+    app="${app%%$'\t'*}"
+fi
+
+if [[ "$app" == *" cli" ]]; then
+    cli_menu "${app% cli}"
+    exit 0
+fi
+
+case "${app,,}" in
+    neovim|nvim) neovim_keys | show Neovim ;;
+    herdr)       herdr_keys  | show Herdr ;;
+    lazygit)     lazygit_keys | show lazygit ;;
+    k9s)         k9s_keys    | show k9s ;;
+    kitty)       kitty_keys  | show kitty ;;
+    hyprland)    noctalia msg panel-toggle kenn/keybind-cheatsheet:cheatsheet >/dev/null ;;
+    "")          exit 0 ;;
+    *)           if command -v "$app" >/dev/null 2>&1; then cli_menu "$app"
+                 else echo "app-keys: unknown application '$app'" >&2; exit 2; fi ;;
+esac
